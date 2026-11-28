@@ -1,27 +1,30 @@
 <script setup lang="ts">
+import { computed } from "vue"
+import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 
+const { t } = useI18n()
 const route = useRoute()
 
-const tabs = [
-  { name: "admin-system",      label: "System" },
-  { name: "admin-topology",    label: "Topology" },
-  { name: "admin-currencies",  label: "Currency Rates" },
-  { name: "admin-users",       label: "Users" },
-  { name: "admin-jobs",        label: "Jobs" },
-  { name: "admin-market-data", label: "Market Data" },
-  { name: "admin-bond-catalogue", label: "Bond Catalogue" },
-  { name: "admin-listing-overrides", label: "Listing Overrides" },
-]
+const tabs = computed(() => [
+  { name: "admin-system",      label: t("admin.tabSystem") },
+  { name: "admin-topology",    label: t("admin.tabTopology") },
+  { name: "admin-currencies",  label: t("admin.tabCurrencies") },
+  { name: "admin-users",       label: t("admin.tabUsers") },
+  { name: "admin-jobs",        label: t("admin.tabJobs") },
+  { name: "admin-market-data", label: t("admin.tabMarketData") },
+  { name: "admin-bond-catalogue", label: t("admin.tabBondCatalogue") },
+  { name: "admin-listing-overrides", label: t("admin.tabListingOverrides") },
+])
 </script>
 
 <template>
   <div>
     <header class="sr-only">
-      <h1 class="page-title">Admin</h1>
+      <h1 class="page-title">{{ t("admin.title") }}</h1>
     </header>
 
-    <nav aria-label="Admin tabs" class="tab-nav mb-6">
+    <nav :aria-label="t('admin.tabsLabel')" class="tab-nav mb-6">
       <router-link
         v-for="tab in tabs"
         :key="tab.name"

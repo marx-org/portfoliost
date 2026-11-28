@@ -93,3 +93,10 @@ export function formatDateTime(value: string | number | Date | null | undefined)
   const d = typeof value === "number" ? new Date(value) : new Date(value)
   return new Intl.DateTimeFormat(intlLocale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(d)
 }
+
+/** Locale-aware clock (HH:MM:SS), used by the topology footer. */
+export function formatTime(value: string | number | Date | null | undefined): string {
+  if (!value) return "—"
+  const d = typeof value === "number" ? new Date(value) : new Date(value)
+  return new Intl.DateTimeFormat(intlLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(d)
+}

@@ -31,6 +31,8 @@ export function hasActiveTraffic(traffic?: TopologyServiceTraffic | null): boole
   return (traffic?.requestsPerMin ?? 0) > 0
 }
 
+import { i18n } from "@/i18n"
+
 export const DOT_STYLES: Record<DotState, string> = {
   healthy: "bg-green-500",
   degraded: "bg-amber-500",
@@ -38,9 +40,7 @@ export const DOT_STYLES: Record<DotState, string> = {
   unknown: "bg-slate-400",
 }
 
-export const DOT_LABELS: Record<DotState, string> = {
-  healthy: "Healthy",
-  degraded: "Degraded",
-  down: "Down",
-  unknown: "Unknown",
+/** Health names are UI copy, resolved through i18n so they follow the locale. */
+export function dotLabel(state: DotState): string {
+  return i18n.global.t(`topology.status.${state}`)
 }

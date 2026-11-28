@@ -109,7 +109,7 @@ const chartOptions = computed(() => withSharedChart({
   fill: { type: "solid" as const },
 }))
 const chartSeries = computed(() => [
-  { name: "Holdings", data: plotted.value.map((p) => [p.marketValue, p.totalProfit]) },
+  { name: t("scatter.holdingsSeries"), data: plotted.value.map((p) => [p.marketValue, p.totalProfit]) },
 ])
 </script>
 
@@ -117,16 +117,16 @@ const chartSeries = computed(() => [
   <div class="space-y-3" :data-testid="testid">
     <template v-if="all.length">
       <div class="flex flex-wrap items-center gap-3 text-xs" :data-testid="`${testid}-controls`">
-        <input v-model="search" type="search" class="input w-56" placeholder="Search holdings" :data-testid="`${testid}-search`" />
+        <input v-model="search" type="search" class="input w-56" :placeholder="t('scatter.searchHoldings')" :data-testid="`${testid}-search`" />
         <label class="inline-flex items-center gap-1">
           <input v-model="showZero" type="checkbox" :data-testid="`${testid}-show-zero`" />
-          Show zero/closed
+          {{ t("scatter.showZeroClosed") }}
         </label>
         <label class="inline-flex items-center gap-1">
-          Sort
+          {{ t("scatter.sort") }}
           <select v-model="sortKey" class="input w-auto" :data-testid="`${testid}-sort`">
-            <option value="marketValue">Market value</option>
-            <option value="totalProfit">Total profit</option>
+            <option value="marketValue">{{ t("scatter.colMarketValue") }}</option>
+            <option value="totalProfit">{{ t("scatter.colTotalProfit") }}</option>
           </select>
         </label>
       </div>
@@ -143,7 +143,7 @@ const chartSeries = computed(() => [
             :data-testid="`${testid}-expand`"
             @click="expanded = !expanded"
           >
-            {{ expanded ? "Close" : "Expand" }}
+            {{ expanded ? t("scatter.close") : t("scatter.expand") }}
           </button>
         </div>
         <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
@@ -152,12 +152,12 @@ const chartSeries = computed(() => [
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Holding</th>
-              <th class="px-5 py-2.5 text-right font-medium">Market value</th>
-              <th class="px-5 py-2.5 text-right font-medium">Total profit</th>
-              <th class="px-5 py-2.5 text-right font-medium">Realized</th>
-              <th class="px-5 py-2.5 text-right font-medium">Unrealized</th>
-              <th class="px-5 py-2.5 text-right font-medium">Dividends</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("scatter.colHolding") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("scatter.colMarketValue") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("scatter.colTotalProfit") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("scatter.colRealized") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("scatter.colUnrealized") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("scatter.colDividends") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -178,6 +178,6 @@ const chartSeries = computed(() => [
         </table>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No holdings for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("scatter.noHoldings") }}</p>
   </div>
 </template>

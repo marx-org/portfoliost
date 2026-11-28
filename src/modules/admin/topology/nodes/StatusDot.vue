@@ -2,7 +2,7 @@
 // Colour encodes health; graded states breathe, measured traffic speeds up the beat.
 <script setup lang="ts">
 import { computed } from "vue"
-import { DOT_LABELS, DOT_STYLES, dotState, hasActiveTraffic } from "./status"
+import { dotLabel, dotState, DOT_STYLES, hasActiveTraffic } from "./status"
 import type { TopologyNodeData } from "./types"
 
 const props = defineProps<{ data: TopologyNodeData }>()
@@ -13,7 +13,7 @@ const active = computed(() => hasActiveTraffic(props.data.traffic))
 // (healthy / degraded / down) — faster under active traffic — and stays
 // static for "unknown" so the pulse itself carries meaning.
 const pulsing = computed(() => state.value !== "unknown" || active.value)
-const title = computed(() => `${props.data.label} — ${DOT_LABELS[state.value]}`)
+const title = computed(() => `${props.data.label} — ${dotLabel(state.value)}`)
 </script>
 
 <template>

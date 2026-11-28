@@ -39,12 +39,12 @@ export interface TopologyEdgeDef {
 
 export const NODE_AREAS: NodeArea[] = ["internal", "storage", "jobs", "external-services", "data-providers"]
 
-export const AREA_LABELS: Record<NodeArea, string> = {
-  internal: "Internal",
-  storage: "Storage",
-  jobs: "Jobs",
-  "external-services": "External",
-  "data-providers": "Providers",
+import { i18n } from "@/i18n"
+
+/** Area names are UI copy, not graph data: they resolve through i18n so the
+ * label follows the active locale instead of a frozen English constant. */
+export function areaLabel(area: NodeArea): string {
+  return i18n.global.t(`topology.areaLabels.${area}`)
 }
 
 // ── Nodes ────────────────────────────────────────────────────────────────────

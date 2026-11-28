@@ -14,7 +14,7 @@
 
 import { Graph, layout } from "@dagrejs/dagre"
 
-import { AREA_LABELS, NODE_AREAS, areaNodes, topologyEdges, topologyNodes } from "./graph-definition"
+import { areaLabel, NODE_AREAS, areaNodes, topologyEdges, topologyNodes } from "./graph-definition"
 import type { NodeArea } from "./graph-definition"
 
 export interface LaneBox {
@@ -229,7 +229,7 @@ export function layoutTopology(): TopologyLayout {
   for (const area of NODE_AREAS) {
     if (!areaNodes(area).length) continue
     const box = areaBox(positions, area)
-    lanes.push({ area, label: AREA_LABELS[area], ...box })
+    lanes.push({ area, label: areaLabel(area), ...box })
   }
 
   return { positions, lanes }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue"
+import { useI18n } from "vue-i18n"
 import {
   STOOQ_DATASETS,
   type StooqDataset,
@@ -27,6 +28,8 @@ interface DatasetMeta {
   description: string
   group: string
 }
+
+const { t } = useI18n()
 
 const DATASET_META: DatasetMeta[] = [
   { id: "daily_world",  label: "World — Daily",     description: "d_world_txt.zip → daily_world",  group: "World" },
@@ -81,7 +84,7 @@ async function loadLog() {
       }
     }
   } catch (e) {
-    pageError.value = e instanceof Error ? e.message : "Failed to load import log"
+    pageError.value = e instanceof Error ? e.message : t("jobs.loadLogError")
   } finally {
     pageLoading.value = false
   }
@@ -97,7 +100,7 @@ async function loadLog() {
       sheets.value.phase = "succeeded"
     } else if (sheetsLog.status === "Failed") {
       sheets.value.phase = "failed"
-      sheets.value.errorMsg = "Last sync failed. Check cluster logs."
+      sheets.value.errorMsg = t("jobs.lastSyncFailed")
     }
   } catch {
     // transient — the run buttons still work
@@ -159,7 +162,7 @@ function applyStatus(dataset: StooqDataset, status: StooqImportStatusResponse) {
     }).catch(() => { /* ignore */ })
   } else if (status.status === "Failed") {
     s.phase = "failed"
-    s.errorMsg = "Import job failed. Check cluster logs."
+    s.errorMsg = t("jobs.importJobFailed")
     stopPolling(dataset)
   } else {
     // NotFound — job completed and was cleaned up, or never ran
@@ -217,7 +220,7 @@ function applySheetsStatus(status: { status: string; details: unknown }) {
     refreshSheetsLog()
   } else if (status.status === "Failed") {
     s.phase = "failed"
-    s.errorMsg = "Sync job failed. Check cluster logs."
+    s.errorMsg = t("jobs.syncJobFailed")
     stopSheetsPolling()
   } else if (s.phase === "running") {
     // NotFound — job completed and was cleaned up (jobshot deletes on completion)
@@ -242,9 +245,7 @@ function refreshSheetsLog() {
 async function runSheets(wipe: boolean) {
   const s = sheets.value
   if (wipe) {
-    const ok = window.confirm(
-      "Wipe all previously imported Transakcje data and re-import the full sheet?",
-    )
+    const ok = window.confirm(t("jobs.wipeConfirm"))
     if (!ok) return
   }
   s.errorMsg = null
@@ -256,7 +257,7 @@ async function runSheets(wipe: boolean) {
     startSheetsPolling()
   } catch (e) {
     s.phase = "failed"
-    s.errorMsg = e instanceof Error ? e.message : "Failed to start sync job"
+    s.errorMsg = e instanceof Error ? e.message : t("jobs.startSyncError")
   }
 }
 
@@ -307,7 +308,7 @@ function applyAuditStatus(status: { status: string; startedAt?: string | null })
     a.phase = "running"
   } else if (status.status === "Failed") {
     a.phase = "failed"
-    a.errorMsg = "Audit job failed. Check cluster logs."
+    a.errorMsg = t("jobs.auditJobFailed")
     stopAuditPolling()
   } else if (a.phase === "running") {
     // NotFound — jobshot deletes the Job on completion, so a vanished job that
@@ -327,7 +328,7 @@ async function runAudit() {
     startAuditPolling()
   } catch (e) {
     a.phase = "failed"
-    a.errorMsg = e instanceof Error ? e.message : "Failed to start price audit"
+    a.errorMsg = e instanceof Error ? e.message : t("jobs.startAuditError")
   }
 }
 
@@ -361,7 +362,7 @@ async function pollCashAuditStatus() {
       cashAudit.value.phase = "running"
     } else if (status.status === "Failed") {
       cashAudit.value.phase = "failed"
-      cashAudit.value.errorMsg = "Cash audit job failed. Check cluster logs."
+      cashAudit.value.errorMsg = t("jobs.cashAuditJobFailed")
       stopCashAuditPolling()
     } else if (cashAudit.value.phase === "running") {
       cashAudit.value.phase = "succeeded"
@@ -382,23 +383,23 @@ async function runCashReconciliation() {
     startCashAuditPolling()
   } catch (e) {
     a.phase = "failed"
-    a.errorMsg = e instanceof Error ? e.message : "Failed to start cash audit"
+    a.errorMsg = e instanceof Error ? e.message : t("jobs.startCashAuditError")
   }
 }
 
 function cashAuditBadge(): { label: string; cls: string } | null {
   const a = cashAudit.value
-  if (a.phase === "running") return { label: "Running", cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
-  if (a.phase === "succeeded") return { label: "Succeeded", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
-  if (a.phase === "failed") return { label: "Failed", cls: "bg-danger-soft text-danger-text dark:text-danger" }
+  if (a.phase === "running") return { label: t("jobs.running"), cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
+  if (a.phase === "succeeded") return { label: t("jobs.succeeded"), cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+  if (a.phase === "failed") return { label: t("jobs.failed"), cls: "bg-danger-soft text-danger-text dark:text-danger" }
   return null
 }
 
 function auditBadge(): { label: string; cls: string } | null {
   const a = audit.value
-  if (a.phase === "running")   return { label: "Running",   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
-  if (a.phase === "succeeded") return { label: "Succeeded", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
-  if (a.phase === "failed")    return { label: "Failed",    cls: "bg-danger-soft text-danger-text dark:text-danger" }
+  if (a.phase === "running")   return { label: t("jobs.running"),   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
+  if (a.phase === "succeeded") return { label: t("jobs.succeeded"), cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+  if (a.phase === "failed")    return { label: t("jobs.failed"),    cls: "bg-danger-soft text-danger-text dark:text-danger" }
   return null
 }
 
@@ -433,7 +434,7 @@ async function runImport(dataset: StooqDataset) {
     s.uploadId = upload.uploadId
   } catch (e) {
     s.phase = "failed"
-    s.errorMsg = e instanceof Error ? e.message : "Upload failed"
+    s.errorMsg = e instanceof Error ? e.message : t("jobs.uploadFailed")
     return
   }
 
@@ -445,16 +446,16 @@ async function runImport(dataset: StooqDataset) {
     startPolling(dataset)
   } catch (e) {
     s.phase = "failed"
-    s.errorMsg = e instanceof Error ? e.message : "Failed to start import job"
+    s.errorMsg = e instanceof Error ? e.message : t("jobs.startImportError")
   }
 }
 
 // ── Button label helpers ──────────────────────────────────────────────────────
 
 function buttonLabel(s: DatasetState): string {
-  if (s.phase === "uploading") return `Uploading… ${s.uploadProgress}%`
-  if (s.phase === "running")   return "Running…"
-  return "Run Import"
+  if (s.phase === "uploading") return t("jobs.uploadingProgress", { pct: s.uploadProgress })
+  if (s.phase === "running")   return t("jobs.running")
+  return t("jobs.runImport")
 }
 
 function buttonDisabled(s: DatasetState): boolean {
@@ -463,13 +464,13 @@ function buttonDisabled(s: DatasetState): boolean {
 
 function statusBadge(dataset: StooqDataset): { label: string; cls: string } | null {
   const s = states.value[dataset]
-  if (s.phase === "uploading") return { label: "Uploading", cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" }
-  if (s.phase === "running")   return { label: "Running",   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
-  if (s.phase === "succeeded") return { label: "Succeeded", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
-  if (s.phase === "failed")    return { label: "Failed",    cls: "bg-danger-soft text-danger-text dark:text-danger" }
+  if (s.phase === "uploading") return { label: t("jobs.uploading"), cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" }
+  if (s.phase === "running")   return { label: t("jobs.running"),   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
+  if (s.phase === "succeeded") return { label: t("jobs.succeeded"), cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+  if (s.phase === "failed")    return { label: t("jobs.failed"),    cls: "bg-danger-soft text-danger-text dark:text-danger" }
   const log = s.log
   if (!log || !log.importedAt) return null
-  return { label: "Succeeded", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+  return { label: t("jobs.succeeded"), cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
 }
 
 function formatDate(iso: string | null | undefined): string {
@@ -479,10 +480,10 @@ function formatDate(iso: string | null | undefined): string {
 
 function sheetsBadge(): { label: string; cls: string } | null {
   const s = sheets.value
-  if (s.phase === "running")   return { label: "Running",   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
-  if (s.phase === "succeeded") return { label: "Succeeded", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
-  if (s.phase === "failed")    return { label: "Failed",    cls: "bg-danger-soft text-danger-text dark:text-danger" }
-  if (s.log?.startedAt)        return { label: "Succeeded", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+  if (s.phase === "running")   return { label: t("jobs.running"),   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
+  if (s.phase === "succeeded") return { label: t("jobs.succeeded"), cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+  if (s.phase === "failed")    return { label: t("jobs.failed"),    cls: "bg-danger-soft text-danger-text dark:text-danger" }
+  if (s.log?.startedAt)        return { label: t("jobs.succeeded"), cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
   return null
 }
 
@@ -501,18 +502,18 @@ onUnmounted(() => {
   <div class="space-y-8">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> ADMIN / JOBS</p>
-        <h1 class="page-title">Jobs</h1>
+        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("jobs.eyebrow") }}</p>
+        <h1 class="page-title">{{ t("jobs.title") }}</h1>
       </div>
     </header>
 
-    <div v-if="pageLoading" class="text-sm text-muted">Loading…</div>
+    <div v-if="pageLoading" class="text-sm text-muted">{{ t("jobs.loading") }}</div>
     <div v-else-if="pageError" class="text-sm text-danger">{{ pageError }}</div>
 
     <div v-else class="space-y-8">
       <!-- Google Sheets sync (§24.9) -->
       <section>
-        <h2 class="card-title mb-3">Google Sheets</h2>
+        <h2 class="card-title mb-3">{{ t("jobs.googleSheets") }}</h2>
 
         <div class="space-y-3">
           <div
@@ -522,9 +523,9 @@ onUnmounted(() => {
             <!-- Header row -->
             <div class="mb-3 flex items-start justify-between gap-4">
               <div>
-                <div class="font-medium text-text">Transakcje sheet sync</div>
+                <div class="font-medium text-text">{{ t("jobs.sheetsSyncTitle") }}</div>
                 <div class="mt-0.5 font-mono text-xs text-muted">
-                  Google Sheets → wallets &amp; portfolios
+                  {{ t("jobs.sheetsSyncSub") }}
                 </div>
               </div>
               <span
@@ -539,10 +540,10 @@ onUnmounted(() => {
             <!-- Last run info -->
             <div class="mb-3 text-xs text-muted">
               <span v-if="sheets.log?.startedAt">
-                Last sync: {{ formatDate(sheets.log.startedAt) }}
+                {{ t("jobs.lastSync", { date: formatDate(sheets.log.startedAt) }) }}
                 <template v-if="sheets.log.mode">· {{ sheets.log.mode }}</template>
               </span>
-              <span v-else>Never synced</span>
+              <span v-else>{{ t("jobs.neverSynced") }}</span>
             </div>
 
             <!-- Error message -->
@@ -561,7 +562,7 @@ onUnmounted(() => {
                 data-testid="sheets-run-btn"
                 @click="runSheets(false)"
               >
-                {{ sheets.phase === "running" ? "Running…" : "Run Sync" }}
+                {{ sheets.phase === "running" ? t("jobs.running") : t("jobs.runSync") }}
               </button>
               <button
                 class="btn-danger shrink-0"
@@ -569,7 +570,7 @@ onUnmounted(() => {
                 data-testid="sheets-wipe-btn"
                 @click="runSheets(true)"
               >
-                Wipe &amp; re-import
+                {{ t("jobs.wipeReimport") }}
               </button>
             </div>
           </div>
@@ -580,9 +581,9 @@ onUnmounted(() => {
           >
             <div class="mb-3 flex items-start justify-between gap-4">
               <div>
-                <div class="font-medium text-text">Cash audit</div>
+                <div class="font-medium text-text">{{ t("jobs.cashAudit") }}</div>
                 <div class="mt-0.5 font-mono text-xs text-muted">
-                  dated Gotówka balances vs wallets replay
+                  {{ t("jobs.cashAuditSub") }}
                 </div>
               </div>
               <span
@@ -595,14 +596,12 @@ onUnmounted(() => {
             </div>
 
             <p class="mb-3 text-xs text-muted">
-              Read-only audit of every dated sheet snapshot, including the stock-only
-              Equate+ cash invariant. Manual timing and FX differences are reported,
-              not silently normalized.
+              {{ t("jobs.cashAuditBody") }}
             </p>
 
             <div class="mb-3 text-xs text-muted">
-              <span v-if="cashAudit.startedAt">Last run: {{ formatDate(cashAudit.startedAt) }}</span>
-              <span v-else>Never run</span>
+              <span v-if="cashAudit.startedAt">{{ t("jobs.lastRun", { date: formatDate(cashAudit.startedAt) }) }}</span>
+              <span v-else>{{ t("jobs.neverRun") }}</span>
             </div>
 
             <div
@@ -618,7 +617,7 @@ onUnmounted(() => {
               data-testid="cash-audit-run-btn"
               @click="runCashReconciliation"
             >
-              {{ cashAudit.phase === "running" ? "Running…" : "Run cash audit" }}
+              {{ cashAudit.phase === "running" ? t("jobs.running") : t("jobs.runCashAudit") }}
             </button>
           </div>
         </div>
@@ -626,7 +625,7 @@ onUnmounted(() => {
 
       <!-- Price audit (§72) -->
       <section>
-        <h2 class="card-title mb-3">Data quality</h2>
+        <h2 class="card-title mb-3">{{ t("jobs.dataQuality") }}</h2>
 
         <div class="space-y-3">
           <div
@@ -635,9 +634,9 @@ onUnmounted(() => {
           >
             <div class="mb-3 flex items-start justify-between gap-4">
               <div>
-                <div class="font-medium text-text">Price audit</div>
+                <div class="font-medium text-text">{{ t("jobs.priceAudit") }}</div>
                 <div class="mt-0.5 font-mono text-xs text-muted">
-                  every BUY/SELL vs its own close
+                  {{ t("jobs.priceAuditSub") }}
                 </div>
               </div>
               <span
@@ -650,15 +649,12 @@ onUnmounted(() => {
             </div>
 
             <p class="mb-3 text-xs text-muted">
-              Reconciles each trade against the instrument's own price bar for that
-              day, without converting first. Symbols that do not line up are a wrong
-              venue (needs a sheets-sync override) or a wrong currency. Read-only —
-              it changes nothing.
+              {{ t("jobs.priceAuditBody") }}
             </p>
 
             <div class="mb-3 text-xs text-muted">
-              <span v-if="audit.startedAt">Last run: {{ formatDate(audit.startedAt) }}</span>
-              <span v-else>Never run</span>
+              <span v-if="audit.startedAt">{{ t("jobs.lastRun", { date: formatDate(audit.startedAt) }) }}</span>
+              <span v-else>{{ t("jobs.neverRun") }}</span>
             </div>
 
             <div
@@ -670,7 +666,7 @@ onUnmounted(() => {
 
             <div class="flex items-center gap-3">
               <label class="flex items-center gap-2 text-xs text-muted">
-                Tolerance
+                {{ t("jobs.tolerance") }}
                 <input
                   v-model.number="auditTolerance"
                   type="number"
@@ -688,7 +684,7 @@ onUnmounted(() => {
                 data-testid="price-audit-run-btn"
                 @click="runAudit"
               >
-                {{ audit.phase === "running" ? "Running…" : "Run audit" }}
+                {{ audit.phase === "running" ? t("jobs.running") : t("jobs.runAudit") }}
               </button>
             </div>
           </div>
@@ -723,12 +719,12 @@ onUnmounted(() => {
             <!-- Last run info -->
             <div class="mb-3 text-xs text-muted">
               <span v-if="states[meta.id].log?.importedAt">
-                Last import: {{ formatDate(states[meta.id].log!.importedAt) }}
+                {{ t("jobs.lastImport", { date: formatDate(states[meta.id].log!.importedAt) }) }}
                 <template v-if="states[meta.id].log!.latestDate">
-                  · Data through {{ states[meta.id].log!.latestDate }}
+                  {{ t("jobs.dataThrough", { date: states[meta.id].log!.latestDate }) }}
                 </template>
               </span>
-              <span v-else>Never imported</span>
+              <span v-else>{{ t("jobs.neverImported") }}</span>
             </div>
 
             <!-- Error message -->
@@ -757,7 +753,7 @@ onUnmounted(() => {
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
                 <span class="truncate">
-                  {{ states[meta.id].file ? states[meta.id].file!.name : "Choose .zip file…" }}
+                  {{ states[meta.id].file ? states[meta.id].file!.name : t("jobs.chooseZip") }}
                 </span>
                 <input
                   type="file"

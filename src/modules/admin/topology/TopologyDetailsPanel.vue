@@ -10,12 +10,15 @@
 //   - quick-link to the relevant Admin tab where one exists
 <script setup lang="ts">
 import { computed } from "vue"
+import { useI18n } from "vue-i18n"
 
-import { AREA_LABELS, downstreamOf, nodeById, upstreamOf } from "./graph-definition"
+import { areaLabel, downstreamOf, nodeById, upstreamOf } from "./graph-definition"
 import type { TopologyNodeDef } from "./graph-definition"
-import { DOT_LABELS, DOT_STYLES, dotState } from "./nodes/status"
+import { dotLabel, dotState, DOT_STYLES } from "./nodes/status"
 import { useTopologyStore } from "./topology-store"
 import type { CachestProviderLatency } from "./topology-store"
+
+const { t } = useI18n()
 
 const props = defineProps<{ nodeId: string | null }>()
 const emit = defineEmits<{
@@ -35,16 +38,16 @@ const provider = computed(() => data.value?.provider ?? null)
 const health = computed(() => {
   const s = status.value
   if (!s) return null
-  return { state: dotState(s), label: DOT_LABELS[dotState(s)], dot: DOT_STYLES[dotState(s)] }
+  return { state: dotState(s), label: dotLabel(dotState(s)), dot: DOT_STYLES[dotState(s)] }
 })
 
 const implBadge = computed(() => {
   const impl = status.value?.impl
   if (!impl) return null
-  if (impl === "real") return { label: "Deployment", class: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400" }
-  if (impl === "mock") return { label: "Mock", class: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400" }
-  if (impl === "job") return { label: "Job", class: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" }
-  return { label: "Unreachable", class: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400" }
+  if (impl === "real") return { label: t("topology.implReal"), class: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400" }
+  if (impl === "mock") return { label: t("topology.implMock"), class: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400" }
+  if (impl === "job") return { label: t("topology.implJob"), class: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" }
+  return { label: t("topology.implUnreachable"), class: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400" }
 })
 
 const upstream = computed(() => (def.value ? upstreamOf(def.value.id).map((id) => nodeById.get(id)).filter((d): d is TopologyNodeDef => Boolean(d)) : []))
@@ -72,10 +75,10 @@ const quickLink = computed<{ name: string; label: string } | null>(() => {
   const id = def.value?.id
   const area = def.value?.area
   if (!id) return null
-  if (id === "portfoliost-instruments-fxsync") return { name: "admin-currencies", label: "Currency Rates" }
-  if (area === "jobs") return { name: "admin-jobs", label: "Jobs" }
-  if (area === "internal") return { name: "admin-system", label: "System" }
-  if (area === "storage") return { name: "admin-system", label: "System" }
+  if (id === "portfoliost-instruments-fxsync") return { name: "admin-currencies", label: t("topology.quickLabels.currencyRates") }
+  if (area === "jobs") return { name: "admin-jobs", label: t("topology.quickLabels.jobs") }
+  if (area === "internal") return { name: "admin-system", label: t("topology.quickLabels.system") }
+  if (area === "storage") return { name: "admin-system", label: t("topology.quickLabels.system") }
   return null
 })
 
@@ -99,13 +102,13 @@ function onSelect(id: string): void {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <h2 class="truncate text-base font-semibold text-slate-900 dark:text-slate-100">{{ data.label }}</h2>
-            <p class="mt-0.5 text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ AREA_LABELS[data.area] }}</p>
+            <p class="mt-0.5 text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ areaLabel(data.area) }}</p>
           </div>
           <button
             type="button"
             class="btn-ghost -mr-2 -mt-1 shrink-0 rounded-full p-1.5"
             data-testid="topology-panel-close"
-            :aria-label="`Close ${data.label} details`"
+            :aria-label="t('topology.detailsCloseAria', { label: data.label })"
             @click="onClose"
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -128,69 +131,69 @@ function onSelect(id: string): void {
 
       <!-- Body -->
       <div class="space-y-5 px-4 py-4 text-sm">
-        <section v-if="def.job" aria-label="Job schedule">
-          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Job schedule</h3>
+        <section v-if="def.job" :aria-label="t('topology.jobSchedule')">
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ t("topology.jobSchedule") }}</h3>
           <p class="text-slate-700 dark:text-slate-200">{{ def.job.purpose }}</p>
           <p class="mt-2 font-mono text-xs text-slate-600 dark:text-slate-300">{{ def.job.schedule }}</p>
-          <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">{{ def.job.suspended ? 'Suspended' : 'Scheduled' }} · Controller timezone</p>
-          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Deployment snapshot · verified 2026-09-17. Not live execution status.</p>
+          <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">{{ def.job.suspended ? t("topology.jobSuspended") : t("topology.jobScheduled") }} · {{ t("topology.controllerTimezone") }}</p>
+          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ t("topology.deploymentSnapshot", { date: "2026-09-17" }) }}</p>
         </section>
         <!-- Version / deployment details -->
-        <section v-if="status?.version" aria-label="Version">
-          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Deployment</h3>
+        <section v-if="status?.version" :aria-label="t('topology.versionAria')">
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ t("topology.deployment") }}</h3>
           <div class="space-y-1">
             <p v-if="status.version" class="font-mono text-xs text-slate-600 dark:text-slate-300">v{{ status.version }}</p>
-            <p v-if="replicaText" class="text-slate-600 dark:text-slate-300">Replicas <span class="font-medium text-slate-900 dark:text-slate-100">{{ replicaText }}</span> ready</p>
-            <p v-else-if="status.impl !== 'job'" class="text-slate-500 dark:text-slate-400">Replicas unknown (no Prometheus data)</p>
-            <p v-if="typeof status.restarts === 'number'" class="text-slate-600 dark:text-slate-300">Restarts <span class="font-medium text-slate-900 dark:text-slate-100">{{ status.restarts }}</span></p>
+            <p v-if="replicaText" class="text-slate-600 dark:text-slate-300">{{ t("topology.replicas") }} <span class="font-medium text-slate-900 dark:text-slate-100">{{ replicaText }}</span> {{ t("topology.ready") }}</p>
+            <p v-else-if="status.impl !== 'job'" class="text-slate-500 dark:text-slate-400">{{ t("topology.replicasUnknown") }}</p>
+            <p v-if="typeof status.restarts === 'number'" class="text-slate-600 dark:text-slate-300">{{ t("topology.restarts") }} <span class="font-medium text-slate-900 dark:text-slate-100">{{ status.restarts }}</span></p>
           </div>
         </section>
 
         <!-- Live traffic metrics (any probed service with traffic data) -->
-        <section v-if="traffic" aria-label="Traffic">
-          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ traffic.cpuCores != null ? 'Resources' : 'Traffic' }}</h3>
+        <section v-if="traffic" :aria-label="t('topology.trafficAria')">
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ traffic.cpuCores != null ? t("topology.resources") : t("topology.trafficAria") }}</h3>
           <!-- Resource metrics (k8s workloads: postgres/redis) — CPU / Memory / Tx-per-min -->
           <div v-if="traffic.cpuCores != null" class="grid grid-cols-3 gap-2">
             <div class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">CPU</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.cpu") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ traffic.cpuCores.toFixed(2) }}<span class="text-xs font-normal text-slate-400"> c</span></p>
             </div>
             <div v-if="traffic.memoryBytes != null" class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Memory</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.memory") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ memoryMib }}<span class="text-xs font-normal text-slate-400"> MiB</span></p>
             </div>
             <div v-if="def?.id === 'postgres' && traffic.requestsPerMin != null" class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Tx/min</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.txPerMin") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ traffic.requestsPerMin.toFixed(1) }}</p>
             </div>
             <div v-if="def?.id === 'postgres' && traffic.connections != null" class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Conns</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.connectionsLabel") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ traffic.connections }}</p>
             </div>
           </div>
           <!-- HTTP metrics — each card renders only when its field is present -->
           <div v-else class="grid grid-cols-3 gap-2">
             <div v-if="traffic.requestsPerMin != null" class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Req/min</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.reqPerMin") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ traffic.requestsPerMin.toFixed(1) }}</p>
             </div>
             <div v-if="traffic.p99LatencyMs != null" class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">P99</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.p99") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ traffic.p99LatencyMs }}ms</p>
             </div>
             <div v-if="traffic.errorRate != null" class="card px-2 py-1.5">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Errors</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.errors") }}</p>
               <p class="font-mono text-base font-semibold text-slate-900 dark:text-slate-100">{{ errorRatePct }}</p>
             </div>
           </div>
           <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-            Source: {{ traffic.source }}
+            {{ t("topology.sourceLabel", { source: traffic.source }) }}
           </p>
         </section>
 
         <!-- cachest per-upstream latency (D56 live data) -->
-        <section v-if="def.id === 'cachest' && cachestProviders.length" aria-label="Upstream latency">
-          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Upstream P99 latency</h3>
+        <section v-if="def.id === 'cachest' && cachestProviders.length" :aria-label="t('topology.upstreamLatencyAria')">
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ t("topology.upstreamP99") }}</h3>
           <table class="w-full text-left text-xs">
             <tbody>
               <tr v-for="row in cachestProviders" :key="row.provider" class="border-b border-slate-100 last:border-0 dark:border-slate-800">
@@ -202,8 +205,8 @@ function onSelect(id: string): void {
         </section>
 
         <!-- Data-provider metadata -->
-        <section v-if="provider" aria-label="Data provider">
-          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Provides</h3>
+        <section v-if="provider" :aria-label="t('topology.providerAria')">
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ t("topology.provides") }}</h3>
           <ul class="space-y-1">
             <li v-for="type in provider.dataTypes" :key="type" class="text-slate-600 dark:text-slate-300">{{ type }}</li>
           </ul>
@@ -213,11 +216,11 @@ function onSelect(id: string): void {
         </section>
 
         <!-- Neighbours -->
-        <section v-if="upstream.length || downstream.length" aria-label="Neighbours">
-          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Neighbours</h3>
+        <section v-if="upstream.length || downstream.length" :aria-label="t('topology.neighbours')">
+          <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ t("topology.neighbours") }}</h3>
           <div class="space-y-2">
             <div v-if="upstream.length">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Upstream</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.upstream") }}</p>
               <div class="mt-1 flex flex-wrap gap-1.5">
                 <button
                   v-for="n in upstream"
@@ -231,7 +234,7 @@ function onSelect(id: string): void {
               </div>
             </div>
             <div v-if="downstream.length">
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">Downstream</p>
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">{{ t("topology.downstream") }}</p>
               <div class="mt-1 flex flex-wrap gap-1.5">
                 <button
                   v-for="n in downstream"
@@ -250,7 +253,7 @@ function onSelect(id: string): void {
         <!-- Admin quick-link -->
         <section v-if="quickLink">
           <router-link :to="{ name: quickLink.name }" class="btn-secondary w-full">
-            Open {{ quickLink.label }}
+            {{ t("topology.openTab", { label: quickLink.label }) }}
           </router-link>
         </section>
       </div>

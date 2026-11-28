@@ -31,7 +31,7 @@ onMounted(async () => {
 const metrics = COMPARE_METRICS
 
 const rows = computed(() =>
-  metrics.map((m) => ({ label: m.label, key: m.key, values: items.value.map((r) => m.fmt(r)) })),
+  metrics.map((m) => ({ label: t(m.labelKey), key: m.key, values: items.value.map((r) => m.fmt(r)) })),
 )
 </script>
 
