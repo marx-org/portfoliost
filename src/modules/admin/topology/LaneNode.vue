@@ -6,8 +6,11 @@
 
 <script setup lang="ts">
 import { useVueFlow } from "@vue-flow/core"
+import { useI18n } from "vue-i18n"
 
 import type { NodeArea } from "./graph-definition"
+
+const { t } = useI18n()
 
 export interface LaneNodeData {
   area: NodeArea
@@ -54,7 +57,7 @@ function onHeaderPointerDown(event: PointerEvent) {
   <div class="topo-lane" :class="`topo-lane--${data.area}`" :data-lane="data.area" aria-hidden="true">
     <header
       class="topo-lane__header"
-      :title="`Move ${data.label}`"
+      :title="t('topology.moveLane', { label: data.label })"
       @pointerdown="onHeaderPointerDown"
       @pointermove.stop
     >

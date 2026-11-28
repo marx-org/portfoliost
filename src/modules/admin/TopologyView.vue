@@ -9,6 +9,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import type { Component } from "vue"
+import { useI18n } from "vue-i18n"
 import { VueFlow, useVueFlow, MarkerType } from "@vue-flow/core"
 import type { Edge, Node, NodeDragEvent, NodeMouseEvent } from "@vue-flow/core"
 import "@vue-flow/core/dist/style.css"
@@ -16,7 +17,8 @@ import "@vue-flow/core/dist/theme-default.css"
 import "./topology/edges.css"
 import "./topology/mission-control.css"
 
-import { AREA_LABELS, NODE_AREAS, areaNodes, topologyEdges, topologyNodes } from "./topology/graph-definition"
+import { areaLabel, NODE_AREAS, areaNodes, topologyEdges, topologyNodes } from "./topology/graph-definition"
+import { formatTime } from "@/utils/format"
 import type { NodeArea } from "./topology/graph-definition"
 import { resolveTopologyEdge } from "./topology/edge-state"
 import FlowEdge from "./topology/FlowEdge.vue"
@@ -38,6 +40,7 @@ type TopologyFlowNode = Node<TopologyNodeData>
 type LaneFlowNode = Node<LaneNodeData>
 
 const store = useTopologyStore()
+const { t } = useI18n()
 const layout = layoutTopology()
 const theme = useThemeStore()
 const effectsPaused = ref(false)
@@ -111,7 +114,7 @@ const flowLaneNodes = computed<LaneFlowNode[]>(() =>
       focusable: false,
       connectable: false,
       deletable: false,
-      data: { area: lane.area, label: lane.label, onMove: (dx, dy) => onLaneMove(lane.area, dx, dy), onDragEnd: persistLayout } as LaneNodeData,
+      data: { area: lane.area, label: areaLabel(lane.area), onMove: (dx, dy) => onLaneMove(lane.area, dx, dy), onDragEnd: persistLayout } as LaneNodeData,
       class: "topo-lane-node",
     }
   }),
@@ -306,20 +309,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="mission-control" :class="{ 'effects-paused': effectsPaused, 'mission-control--focus': focusMode }" aria-label="Topology observability">
+  <section class="mission-control" :class="{ 'effects-paused': effectsPaused, 'mission-control--focus': focusMode }" :aria-label="t('topology.ariaObservability')">
     <header class="mission-header">
       <div>
-        <p class="mission-eyebrow"><span class="mission-signal" /> PORTFOLIOST / OBSERVABILITY</p>
-        <h2>A living <span>system.</span></h2>
-        <p class="mission-description">Every service. Every connection. One extraordinary view.</p>
+        <p class="mission-eyebrow"><span class="mission-signal" /> {{ t("topology.eyebrow") }}</p>
+        <h2>{{ t("topology.titlePrefix") }} <span>{{ t("topology.titleEmphasis") }}</span></h2>
+        <p class="mission-description">{{ t("topology.description") }}</p>
       </div>
       <div class="mission-actions">
-        <div class="mission-theme" role="group" aria-label="Color theme">
+        <div class="mission-theme" role="group" :aria-label="t('topology.themeAria')">
           <button
             v-for="option in [
-              { value: 'light', label: 'Light', icon: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' },
-              { value: 'system', label: 'Auto', icon: 'M3 4h18v12H3ZM8 21h8m-4-5v5' },
-              { value: 'dark', label: 'Dark', icon: 'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z' },
+              { value: 'light', label: t('topology.themeLight'), icon: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' },
+              { value: 'system', label: t('topology.themeAuto'), icon: 'M3 4h18v12H3ZM8 21h8m-4-5v5' },
+              { value: 'dark', label: t('topology.themeDark'), icon: 'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z' },
             ] as const"
             :key="option.value"
             type="button"
@@ -328,8 +331,8 @@ onBeforeUnmount(() => {
             :aria-pressed="theme.preference === option.value"
             :data-theme-option="option.value"
             :data-testid="`topo-theme-${option.value}`"
-            :title="`${option.label} theme`"
-            :aria-label="`${option.label} theme`"
+            :title="t('topology.themeTitle', { label: option.label })"
+            :aria-label="t('topology.themeTitle', { label: option.label })"
             @click="theme.setPreference(option.value)"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="option.icon" /></svg>
@@ -337,32 +340,32 @@ onBeforeUnmount(() => {
         </div>
         <button type="button" class="mission-button" data-testid="topo-effects" :aria-pressed="effectsPaused" @click="effectsPaused = !effectsPaused">
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path v-if="effectsPaused" d="m6 3 11 7-11 7Z" /><path v-else d="M5 3h3v14H5zm7 0h3v14h-3z" /></svg>
-          {{ effectsPaused ? 'Resume effects' : 'Pause effects' }}
+          {{ effectsPaused ? t('topology.resumeEffects') : t('topology.pauseEffects') }}
         </button>
         <button type="button" class="mission-button" data-testid="topo-focus" :aria-pressed="focusMode" @click="focusMode = !focusMode">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg>
-          {{ focusMode ? 'Exit focus' : 'Focus mode' }}
+          {{ focusMode ? t('topology.exitFocus') : t('topology.focusMode') }}
         </button>
       </div>
     </header>
 
-    <div class="mission-stats" aria-label="System overview">
+    <div class="mission-stats" :aria-label="t('topology.systemOverviewAria')">
       <article class="mission-stat" style="--stat-color: #34d399; --stat-index: 0">
-        <span class="mission-stat__label">SERVICE HEALTH <span aria-hidden="true">◉</span></span>
-        <p><strong>{{ healthCounts.reporting ? healthCounts.healthy : '—' }}</strong><span>/ {{ healthCounts.reporting }} reporting</span></p>
-        <small>{{ healthCounts.attention }} need attention · {{ healthCounts.unknown }} unknown</small>
+        <span class="mission-stat__label">{{ t("topology.serviceHealth") }} <span aria-hidden="true">◉</span></span>
+        <p><strong>{{ healthCounts.reporting ? healthCounts.healthy : '—' }}</strong><span>{{ t("topology.ofReporting", { count: healthCounts.reporting }) }}</span></p>
+        <small>{{ t("topology.needAttention", { count: healthCounts.attention }) }} · {{ t("topology.unknownCount", { count: healthCounts.unknown }) }}</small>
         <div class="mission-stat__track" aria-hidden="true"><i :style="{ width: `${healthCounts.reporting ? healthCounts.healthy / healthCounts.reporting * 100 : 0}%` }" /></div>
       </article>
       <article class="mission-stat" style="--stat-color: #38bdf8; --stat-index: 1">
-        <span class="mission-stat__label">ACTIVE CONNECTIONS <span aria-hidden="true">↗</span></span>
-        <p><strong>{{ store.trafficFetchedAt ? activeConnections : '—' }}</strong><span>/ {{ topologyEdges.length }} mapped</span></p>
-        <small>Connections with measured endpoint traffic</small>
+        <span class="mission-stat__label">{{ t("topology.activeConnections") }} <span aria-hidden="true">↗</span></span>
+        <p><strong>{{ store.trafficFetchedAt ? activeConnections : '—' }}</strong><span>/ {{ topologyEdges.length }}</span></p>
+        <small>{{ t("topology.connectionsMeasured") }}</small>
         <div class="mission-stat__track" aria-hidden="true"><i :style="{ width: `${activeConnections / topologyEdges.length * 100}%` }" /></div>
       </article>
       <article class="mission-stat" style="--stat-color: #a78bfa; --stat-index: 2">
-        <span class="mission-stat__label">SYSTEM COVERAGE <span aria-hidden="true">⌘</span></span>
-        <p><strong>{{ visibleNodeIds.size }}</strong><span>/ {{ topologyNodes.length }} nodes visible</span></p>
-        <small>{{ visibleAreas.size }} areas · Infrastructure to data providers</small>
+        <span class="mission-stat__label">{{ t("topology.systemCoverage") }} <span aria-hidden="true">⌘</span></span>
+        <p><strong>{{ visibleNodeIds.size }}</strong><span>{{ t("topology.nodesVisible", { count: topologyNodes.length }) }}</span></p>
+        <small>{{ t("topology.areasAndRange", { count: visibleAreas.size }) }}</small>
         <div class="mission-stat__track" aria-hidden="true"><i :style="{ width: `${visibleNodeIds.size / topologyNodes.length * 100}%` }" /></div>
       </article>
     </div>
@@ -374,27 +377,27 @@ onBeforeUnmount(() => {
         <i v-for="n in 18" :key="n" class="mission-particle" :style="{ left: `${(n * 37) % 100}%`, top: `${(n * 23) % 100}%`, '--particle-delay': `${-n * 1.7}s`, '--particle-duration': `${14 + n % 7}s` }" />
       </div>
       <div class="mission-stage-heading">
-        <span class="mission-stage-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m10 1 8 4.5v9L10 19l-8-4.5v-9ZM2 5.5l8 4.5 8-4.5M10 10v9" /></svg> TOPOLOGY EXPLORER</span>
-        <span class="mission-feed" :class="{ 'mission-feed--warning': store.error }"><i />{{ store.error ? 'Feed interrupted' : store.loading ? 'Syncing telemetry' : store.statusFetchedAt ? 'Polling every 30s' : 'Awaiting telemetry' }}</span>
+        <span class="mission-stage-title"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="m10 1 8 4.5v9L10 19l-8-4.5v-9ZM2 5.5l8 4.5 8-4.5M10 10v9" /></svg> {{ t("topology.explorerTitle") }}</span>
+        <span class="mission-feed" :class="{ 'mission-feed--warning': store.error }"><i />{{ store.error ? t('topology.feedInterrupted') : store.loading ? t('topology.feedSyncing') : store.statusFetchedAt ? t('topology.feedPolling') : t('topology.feedAwaiting') }}</span>
       </div>
       <div class="mission-toolbar-wrap">
         <div
           data-testid="topology-toolbar"
           class="mission-toolbar"
         >
-          <label class="sr-only" for="topo-search">Search nodes</label>
+          <label class="sr-only" for="topo-search">{{ t("topology.searchNodesAria") }}</label>
           <input
             id="topo-search"
             v-model="searchQuery"
             type="search"
             class="input h-8 w-48 text-sm"
-            placeholder="Search nodes…"
+            :placeholder="t('topology.searchNodesPlaceholder')"
             data-testid="topo-search"
           />
 
           <div class="mx-1 hidden h-5 w-px bg-slate-200 sm:block dark:bg-slate-700" aria-hidden="true"></div>
 
-          <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by area">
+          <div class="flex flex-wrap items-center gap-1" role="group" :aria-label="t('topology.filterByAreaAria')">
             <button
               v-for="area in NODE_AREAS"
               :key="area"
@@ -410,14 +413,14 @@ onBeforeUnmount(() => {
               :data-testid="`topo-filter-${area}`"
               @click="toggleArea(area)"
             >
-              {{ AREA_LABELS[area] }}
+              {{ areaLabel(area) }}
             </button>
           </div>
 
           <div class="mx-1 hidden h-5 w-px bg-slate-200 sm:block dark:bg-slate-700" aria-hidden="true"></div>
 
-          <div class="flex items-center gap-1" role="group" aria-label="View controls">
-            <button type="button" class="btn-ghost h-8 rounded-full px-2" aria-label="Re-layout" data-testid="topo-relayout" @click="reLayout">
+          <div class="flex items-center gap-1" role="group" :aria-label="t('topology.viewControlsAria')">
+            <button type="button" class="btn-ghost h-8 rounded-full px-2" :aria-label="t('topology.reLayout')" data-testid="topo-relayout" @click="reLayout">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
                 <path d="M21 3v5h-5" />
@@ -425,18 +428,18 @@ onBeforeUnmount(() => {
                 <path d="M8 16H3v5" />
               </svg>
             </button>
-            <button type="button" class="btn-ghost h-8 w-8 rounded-full" aria-label="Zoom out" data-testid="topo-zoom-out" @click="zoomOutCanvas">
+            <button type="button" class="btn-ghost h-8 w-8 rounded-full" :aria-label="t('topology.zoomOut')" data-testid="topo-zoom-out" @click="zoomOutCanvas">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
             </button>
-            <button type="button" class="btn-ghost h-8 w-8 rounded-full" aria-label="Zoom in" data-testid="topo-zoom-in" @click="zoomInCanvas">
+            <button type="button" class="btn-ghost h-8 w-8 rounded-full" :aria-label="t('topology.zoomIn')" data-testid="topo-zoom-in" @click="zoomInCanvas">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
             </button>
-            <button type="button" class="btn-ghost h-8 rounded-full px-2" aria-label="Fit view" data-testid="topo-fit-view" @click="resetView">
+            <button type="button" class="btn-ghost h-8 rounded-full px-2" :aria-label="t('topology.fitView')" data-testid="topo-fit-view" @click="resetView">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3" />
                 <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
@@ -464,14 +467,14 @@ onBeforeUnmount(() => {
       >
       </VueFlow>
       <div v-if="!visibleNodeIds.size" class="mission-empty" role="status">
-        <span aria-hidden="true">⌕</span><strong>No nodes in view</strong>
-        <p>Try another search or enable an area above.</p>
-        <button type="button" class="mission-button" @click="searchQuery = ''; visibleAreas = new Set(NODE_AREAS)">Reset filters</button>
+        <span aria-hidden="true">⌕</span><strong>{{ t("topology.noNodesTitle") }}</strong>
+        <p>{{ t("topology.noNodesHint") }}</p>
+        <button type="button" class="mission-button" @click="searchQuery = ''; visibleAreas = new Set(NODE_AREAS)">{{ t("topology.resetFilters") }}</button>
       </div>
       </div>
       <footer class="mission-legend">
-        <div><span><i class="legend-flow" /> Data flow</span><span><i class="legend-job" /> Job trigger</span><span><i class="legend-provider" /> Provider</span></div>
-        <span>{{ reducedMotion ? 'Reduced motion' : effectsPaused ? 'Effects paused' : 'Ambient motion · not individual requests' }}</span>
+        <div><span><i class="legend-flow" /> {{ t("topology.legendDataFlow") }}</span><span><i class="legend-job" /> {{ t("topology.legendJobTrigger") }}</span><span><i class="legend-provider" /> {{ t("topology.legendProvider") }}</span></div>
+        <span>{{ reducedMotion ? t('topology.reducedMotion') : effectsPaused ? t('topology.effectsPaused') : t('topology.ambientMotion') }}</span>
       </footer>
 
       <Transition name="topo-panel" appear>
@@ -486,9 +489,9 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="mission-footer">
-      <p v-if="store.error" role="status" class="mission-error">{{ store.error }} · Showing available data.</p>
-      <p v-else>Drag to explore <span aria-hidden="true">/</span> Scroll to zoom <span aria-hidden="true">/</span> Select a node to inspect</p>
-      <p v-if="store.statusFetchedAt">Status: {{ new Date(store.statusFetchedAt).toLocaleTimeString() }}<span v-if="store.trafficFetchedAt"> · Traffic: {{ new Date(store.trafficFetchedAt).toLocaleTimeString() }}</span></p>
+      <p v-if="store.error" role="status" class="mission-error">{{ t("topology.footerError", { error: store.error }) }}</p>
+      <p v-else>{{ t("topology.footerHelp") }}</p>
+      <p v-if="store.statusFetchedAt">{{ t("topology.statusLabel", { time: formatTime(store.statusFetchedAt) }) }}<span v-if="store.trafficFetchedAt"> · {{ t("topology.trafficLabel", { time: formatTime(store.trafficFetchedAt) }) }}</span></p>
     </div>
   </section>
 </template>

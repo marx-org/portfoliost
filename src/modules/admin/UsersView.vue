@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
+import { useI18n } from "vue-i18n"
 import { fetchAdminUsers, type AdminUser } from "@/api/admin"
+
+const { t } = useI18n()
 
 const users = ref<AdminUser[]>([])
 const loading = ref(true)
@@ -17,7 +20,7 @@ async function load() {
     const res = await fetchAdminUsers(params)
     users.value = res.items
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "Failed to load"
+    error.value = e instanceof Error ? e.message : t("admin.loadError")
   } finally {
     loading.value = false
   }
@@ -63,19 +66,19 @@ function groupBadgeClass(group: string) {
   <div class="mission-control">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> ADMIN / USERS</p>
-        <h1 class="page-title">Users</h1>
+        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("admin.usersEyebrow") }}</p>
+        <h1 class="page-title">{{ t("admin.usersTitle") }}</h1>
       </div>
     </header>
 
-    <div v-if="loading && !users.length" class="text-sm text-muted">Loading...</div>
+    <div v-if="loading && !users.length" class="text-sm text-muted">{{ t("admin.loading") }}</div>
     <div v-else-if="error" class="text-sm text-danger">{{ error }}</div>
 
     <div v-else>
       <div class="toolbar mb-4">
         <input
           v-model="search"
-          placeholder="Filter by name or email..."
+          :placeholder="t('admin.usersFilterPlaceholder')"
           class="input"
         />
       </div>
@@ -85,18 +88,18 @@ function groupBadgeClass(group: string) {
           <thead class="bg-surface-2">
             <tr>
               <th class="cursor-pointer px-4 py-2 text-left font-medium text-muted" @click="toggleSort('email')">
-                Email{{ sortIcon("email") }}
+                {{ t("admin.colEmail") }}{{ sortIcon("email") }}
               </th>
               <th class="cursor-pointer px-4 py-2 text-left font-medium text-muted" @click="toggleSort('firstName')">
-                Name{{ sortIcon("firstName") }}
+                {{ t("admin.colName") }}{{ sortIcon("firstName") }}
               </th>
-              <th class="px-4 py-2 text-left font-medium text-muted">UUID</th>
-              <th class="px-4 py-2 text-left font-medium text-muted">Groups</th>
+              <th class="px-4 py-2 text-left font-medium text-muted">{{ t("admin.colUuid") }}</th>
+              <th class="px-4 py-2 text-left font-medium text-muted">{{ t("admin.colGroups") }}</th>
               <th class="cursor-pointer px-4 py-2 text-left font-medium text-muted" @click="toggleSort('lastLogin')">
-                Last Login{{ sortIcon("lastLogin") }}
+                {{ t("admin.colLastLogin") }}{{ sortIcon("lastLogin") }}
               </th>
               <th class="cursor-pointer px-4 py-2 text-left font-medium text-muted" @click="toggleSort('createdAt')">
-                Created{{ sortIcon("createdAt") }}
+                {{ t("admin.colCreated") }}{{ sortIcon("createdAt") }}
               </th>
             </tr>
           </thead>
@@ -127,7 +130,7 @@ function groupBadgeClass(group: string) {
         </table>
       </div>
 
-      <p class="mt-4 text-xs text-muted">{{ filtered.length }} user{{ filtered.length !== 1 ? "s" : "" }}</p>
+      <p class="mt-4 text-xs text-muted">{{ t("admin.userCount", filtered.length) }}</p>
     </div>
   </div>
 </template>

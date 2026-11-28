@@ -13,6 +13,7 @@
 export { axisTitle, chartTitle, withSharedChart } from "@/utils/chartOptions"
 
 import { i18n, type Locale } from "@/i18n"
+import { formatNumber } from "@/utils/format"
 
 /** The Intl BCP-47 tag for the active UI locale (en-US / pl-PL). */
 function intlLocale(): string {
@@ -48,12 +49,12 @@ export function labelCurrency(value: number | null | undefined, currency: string
 /** Axis tick for a percent value already expressed in percent units. */
 export function axisPercent(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return ""
-  return `${Number(value.toFixed(1))}%`
+  return `${formatNumber(value, 1)}%`
 }
 
 /** Data label for a percent value, rounded to one decimal, with an explicit sign. */
 export function labelPercent(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return ""
   const rounded = Number(value.toFixed(1))
-  return `${rounded > 0 ? "+" : ""}${rounded}%`
+  return `${rounded > 0 ? "+" : ""}${formatNumber(rounded, 1)}%`
 }

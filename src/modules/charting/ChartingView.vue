@@ -26,6 +26,7 @@ const route = useRoute()
 const { t } = useI18n()
 
 const metricDef = computed(() => COMPARE_METRICS.find((m) => m.key === metric.value) ?? COMPARE_METRICS[0])
+const metricLabel = computed(() => t(metricDef.value.labelKey))
 
 // The comparison axis mixes currencies and ratios, so the title names the
 // metric and its unit rather than guessing one display currency.
@@ -41,18 +42,18 @@ const PERCENT_METRICS = new Set<keyof ResearchCompare>([
 const CURRENCY_METRICS = new Set<keyof ResearchCompare>(["price", "marketCap", "netIncome", "revenue"])
 const metricAxisTitle = computed(() => {
   const unit = PERCENT_METRICS.has(metric.value)
-    ? "%"
+    ? t("charting.unitPercent")
     : CURRENCY_METRICS.has(metric.value)
-      ? "instrument currency"
-      : "ratio"
-  return `${metricDef.value.label} (${unit})`
+      ? t("charting.unitInstrumentCurrency")
+      : t("charting.unitRatio")
+  return `${metricLabel.value} (${unit})`
 })
 
 const nameOf = (symbol: string) => items.value.find((r) => r.symbol === symbol)?.name ?? symbol
 
 const chartSeries = computed(() => [
   {
-    name: metricDef.value.label,
+    name: metricLabel.value,
     data: items.value.map((r) => Number(r[metric.value])),
   },
 ])
@@ -212,7 +213,7 @@ onMounted(async () => {
         <label class="flex items-center gap-2 text-xs text-muted">
           {{ t("charting.metric") }}
           <select v-model="metric" class="input w-auto" data-testid="metric-picker">
-            <option v-for="m in COMPARE_METRICS" :key="m.key" :value="m.key">{{ m.label }}</option>
+            <option v-for="m in COMPARE_METRICS" :key="m.key" :value="m.key">{{ t(m.labelKey) }}</option>
           </select>
         </label>
       </div>
@@ -250,7 +251,7 @@ onMounted(async () => {
             </thead>
             <tbody>
               <tr class="border-b border-border">
-                <td class="py-2 pr-3 text-muted">{{ metricDef.label }}</td>
+                <td class="py-2 pr-3 text-muted">{{ metricLabel }}</td>
                 <td v-for="r in items" :key="r.symbol" class="px-3 py-2 text-right font-medium text-text">
                   {{ metricDef.fmt(r) }}
                 </td>

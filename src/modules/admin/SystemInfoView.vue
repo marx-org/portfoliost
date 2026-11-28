@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from "vue"
+import { useI18n } from "vue-i18n"
 import { fetchSystemVersions, type ServiceVersion } from "@/api/admin"
+import { i18n } from "@/i18n"
+
+const { t } = useI18n()
 
 const rawServices = ref<ServiceVersion[]>([])
 const fetchedAt = ref("")
@@ -20,29 +24,28 @@ const spaEntry: ServiceVersion = {
 
 const services = computed(() => [spaEntry, ...rawServices.value])
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-]
 const SPECIAL_SCHEDULES: Record<string, string> = {
-  "@yearly": "Once a year",
-  "@annually": "Once a year",
-  "@monthly": "Once a month",
-  "@weekly": "Once a week",
-  "@daily": "Once a day",
-  "@midnight": "Once a day",
-  "@hourly": "Every hour",
+  "@yearly": t("admin.scheduleYearly"),
+  "@annually": t("admin.scheduleYearly"),
+  "@monthly": t("admin.scheduleMonthly"),
+  "@weekly": t("admin.scheduleWeekly"),
+  "@daily": t("admin.scheduleDaily"),
+  "@midnight": t("admin.scheduleDaily"),
+  "@hourly": t("admin.scheduleHourly"),
+}
+
+/** Weekday/month names in the active locale, via Intl (en-US / pl-PL). */
+function weekdayName(index: number): string {
+  // 2024-01-07 is a Sunday; add `index` days to walk the week.
+  const d = new Date(Date.UTC(2024, 0, 7 + index, 12))
+  return new Intl.DateTimeFormat(localeTag(), { weekday: "long" }).format(d)
+}
+function monthName(index: number): string {
+  const d = new Date(Date.UTC(2024, index, 15, 12))
+  return new Intl.DateTimeFormat(localeTag(), { month: "long" }).format(d)
+}
+function localeTag(): string {
+  return i18n.global.locale.value === "pl" ? "pl-PL" : "en-US"
 }
 
 function cronNumber(value: string, min: number, max: number): number | null {
@@ -81,7 +84,7 @@ function cronMonth(value: string): number | null {
 
 function formatSchedule(schedule?: string): string {
   const raw = schedule?.trim()
-  if (!raw) return "Not scheduled"
+  if (!raw) return t("admin.notScheduled")
 
   const special = SPECIAL_SCHEDULES[raw.toLowerCase()]
   if (special) return special
@@ -94,34 +97,34 @@ function formatSchedule(schedule?: string): string {
   const hourNumber = cronNumber(hour, 0, 23)
   if (minuteNumber === null || hourNumber === null) {
     if (minute === "*/1" && hour === "*" && dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-      return "Every minute"
+      return t("admin.everyMinute")
     }
     const minuteInterval = /^\*\/(\d+)$/.exec(minute)
     if (minuteInterval && hour === "*" && dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-      return `Every ${minuteInterval[1]} minutes`
+      return t("admin.everyMinutes", { n: minuteInterval[1] })
     }
     return raw
   }
 
-  const time = `at ${String(hourNumber).padStart(2, "0")}:${String(minuteNumber).padStart(2, "0")}`
+  const time = `${String(hourNumber).padStart(2, "0")}:${String(minuteNumber).padStart(2, "0")}`
   if (dayOfMonth === "*" && month === "*" && dayOfWeek === "*") {
-    return `Every day ${time}`
+    return t("admin.everyDayAt", { time })
   }
 
   if (dayOfMonth === "*" && month === "*" && dayOfWeek !== "*") {
     const weekday = cronWeekday(dayOfWeek)
-    return weekday === null ? raw : `Every ${WEEKDAYS[weekday]} ${time}`
+    return weekday === null ? raw : t("admin.everyWeekdayAt", { weekday: weekdayName(weekday), time })
   }
 
   if (dayOfMonth !== "*" && month === "*" && dayOfWeek === "*") {
     const day = cronNumber(dayOfMonth, 1, 31)
-    return day === null ? raw : `On day ${day} of every month ${time}`
+    return day === null ? raw : t("admin.onDayOfMonthAt", { day, time })
   }
 
   if (dayOfMonth !== "*" && month !== "*" && dayOfWeek === "*") {
     const day = cronNumber(dayOfMonth, 1, 31)
     const monthNumber = cronMonth(month)
-    return day === null || monthNumber === null ? raw : `Every ${MONTHS[monthNumber - 1]} ${day} ${time}`
+    return day === null || monthNumber === null ? raw : t("admin.everyMonthDayAt", { month: monthName(monthNumber - 1), day, time })
   }
 
   return raw
@@ -134,7 +137,7 @@ async function load() {
     rawServices.value = res.services
     fetchedAt.value = res.fetchedAt
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "Failed to load"
+    error.value = e instanceof Error ? e.message : t("admin.loadError")
   } finally {
     loading.value = false
   }
@@ -148,17 +151,17 @@ onMounted(() => {
 onUnmounted(() => clearInterval(timer))
 
 function implBadge(svc: ServiceVersion) {
-  if (svc.impl === "real") return { label: "Deployment", class: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
-  if (svc.impl === "mock") return { label: "Mock", class: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
+  if (svc.impl === "real") return { label: t("admin.badgeDeployment"), class: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
+  if (svc.impl === "mock") return { label: t("admin.badgeMock"), class: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" }
   // A green "Job" badge read as "running". Three of the pfire CronJobs are
   // suspended, and jobshot is a Deployment rather than a schedule — so say
   // which, from the schedule/suspend the endpoint now reports (§80.1).
   if (svc.impl === "job") {
-    if (!svc.schedule) return { label: "Job", class: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
-    if (svc.suspended) return { label: "Job · Suspended", class: "bg-surface-2 text-muted" }
-    return { label: "Job · Scheduled", class: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+    if (!svc.schedule) return { label: t("admin.badgeJob"), class: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
+    if (svc.suspended) return { label: t("admin.badgeJobSuspended"), class: "bg-surface-2 text-muted" }
+    return { label: t("admin.badgeJobScheduled"), class: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" }
   }
-  return { label: "Unreachable", class: "bg-danger-soft text-danger-text dark:text-danger" }
+  return { label: t("admin.badgeUnreachable"), class: "bg-danger-soft text-danger-text dark:text-danger" }
 }
 
 function displayRef(svc: ServiceVersion) {
@@ -170,12 +173,12 @@ function displayRef(svc: ServiceVersion) {
   <div class="space-y-3">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> ADMIN / SYSTEM INFO</p>
-        <h1 class="page-title">System Info</h1>
+        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("admin.systemEyebrow") }}</p>
+        <h1 class="page-title">{{ t("admin.systemTitle") }}</h1>
       </div>
     </header>
 
-    <div v-if="loading && !services.length" class="text-sm text-muted">Loading...</div>
+    <div v-if="loading && !services.length" class="text-sm text-muted">{{ t("admin.loading") }}</div>
     <div v-else-if="error" class="text-sm text-danger">{{ error }}</div>
 
     <div v-else class="space-y-3">
@@ -197,7 +200,7 @@ function displayRef(svc: ServiceVersion) {
           >
             <span>{{ formatSchedule(svc.schedule) }}</span>
             <span v-if="svc.schedule" class="ml-1 font-mono text-muted">({{ svc.schedule }})</span>
-            <span v-if="svc.suspended" class="ml-1 font-semibold">· Suspended</span>
+            <span v-if="svc.suspended" class="ml-1 font-semibold">{{ t("admin.suspended") }}</span>
           </div>
         </div>
         <span
@@ -210,7 +213,7 @@ function displayRef(svc: ServiceVersion) {
     </div>
 
     <p v-if="fetchedAt" class="mt-4 text-xs text-muted">
-      Last updated: {{ new Date(fetchedAt).toLocaleTimeString() }}
+      {{ t("admin.lastUpdated", { time: new Date(fetchedAt).toLocaleTimeString() }) }}
     </p>
   </div>
 </template>
