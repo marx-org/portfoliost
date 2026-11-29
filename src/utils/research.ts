@@ -6,6 +6,18 @@ export function researchSymbol(symbol: string): string {
   return String(symbol).toUpperCase()
 }
 
+export type ResearchSection = "general" | "dividends"
+
+/**
+ * §294 — which Research subsection a route name belongs to. The new dividend
+ * stock card's routes are namespaced `research-div-*`; the legacy general
+ * dividend-history tab is `research-dividends`, which deliberately does NOT
+ * match that prefix and therefore stays under General information.
+ */
+export function researchSection(name: string | null | undefined): ResearchSection {
+  return typeof name === "string" && name.startsWith("research-div-") ? "dividends" : "general"
+}
+
 /**
  * The single place that builds a link into research. Every contextual entry
  * point passes the current page's `route.fullPath` as `from` so the research

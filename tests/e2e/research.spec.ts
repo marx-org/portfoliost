@@ -62,7 +62,7 @@ test("overview shows extended statistics and EPS 5Q combobox", async ({ page }) 
 test("research shows quick-switch logo row", async ({ page }) => {
   await openResearch(page, "overview")
   await page.getByRole("navigation", { name: "Recent searches" }).getByRole("button", { name: /NVDA/ }).click()
-  await expect(page).toHaveURL(/\/en\/research\/NVDA\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/NVDA\/general\/overview/)
   await expect(page.getByRole("heading", { name: "NVDA", exact: true }).first()).toBeVisible({ timeout: 15000 })
 })
 
@@ -161,7 +161,7 @@ test("seasonality switches years and metric", async ({ page }) => {
 
 test("research tabs switch between all views", async ({ page }) => {
   await openResearch(page, "overview")
-  const tabs = page.locator("nav").filter({ has: page.getByRole("link", { name: "Dividends" }) })
+  const tabs = page.getByRole("navigation", { name: "Research tabs" })
 
   const cases: Array<[string, string, RegExp]> = [
     ["News", "news", /articles for AAPL/],
@@ -176,12 +176,12 @@ test("research tabs switch between all views", async ({ page }) => {
 
   for (const [label, path, matcher] of cases) {
     await tabs.getByRole("link", { name: label }).click()
-    await expect(page).toHaveURL(new RegExp(`/en/research/AAPL/${path}`))
+    await expect(page).toHaveURL(new RegExp(`/en/research/AAPL/general/${path}`))
     await expect(page.getByText(matcher).first()).toBeVisible({ timeout: 15000 })
   }
 
   await tabs.getByRole("link", { name: "Overview" }).click()
-  await expect(page).toHaveURL(/\/en\/research\/AAPL\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/AAPL\/general\/overview/)
 })
 
 test("calendar shows both ex-dividend and payment-date sections for the seeded dividend payer", async ({ page }) => {
@@ -225,7 +225,7 @@ test("investor relations opens a document and shows SEC MD&A content", async ({ 
 
   const row = secEvent.locator("xpath=ancestor::li")
   await row.getByRole("link", { name: "Open" }).click()
-  await expect(page).toHaveURL(/\/en\/research\/AAPL\/investor-relations\/.+/)
+  await expect(page).toHaveURL(/\/en\/research\/AAPL\/general\/investor-relations\/.+/)
 
   const mda = page.getByRole("heading", { name: "Management Discussion & Analysis", exact: true })
   let mdaVisible = false
@@ -255,7 +255,7 @@ test("search modal opens and navigates to a popular symbol", async ({ page }) =>
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15000 })
 
   await page.getByRole("dialog").getByRole("button", { name: "MSFT", exact: true }).click()
-  await expect(page).toHaveURL(/\/en\/research\/MSFT\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/MSFT\/general\/overview/)
   await expect(page.getByRole("heading", { name: "MSFT", exact: true }).first()).toBeVisible({ timeout: 15000 })
 })
 
@@ -315,8 +315,8 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
     await page.locator("tbody tr").first().getByRole("link").first().click()
     await expect(page).toHaveURL(/\/en\/research\//)
 
-    await page.getByRole("link", { name: "Dividends", exact: true }).click()
-    await expect(page).toHaveURL(/\/en\/research\/[A-Z0-9.-]+\/dividends/)
+    await page.getByRole("navigation", { name: "Research tabs" }).getByRole("link", { name: "Dividends", exact: true }).click()
+    await expect(page).toHaveURL(/\/en\/research\/[A-Z0-9.-]+\/general\/dividends/)
     await expect(backLink(page)).toHaveAttribute("href", holdingsPath)
   })
 

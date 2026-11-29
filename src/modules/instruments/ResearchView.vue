@@ -6,7 +6,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
 import InstrumentSearchModal from "@/modules/instruments/InstrumentSearchModal.vue"
 import RecentSearchesBar from "@/modules/instruments/RecentSearchesBar.vue"
 import { getInstrumentProfile } from "@/api/instruments"
-import { researchBackTarget, researchSymbol } from "@/utils/research"
+import { researchBackTarget, researchSection, researchSymbol } from "@/utils/research"
 import { useWatchlistsStore } from "@/stores/watchlists"
 import { useRecentSearchesStore } from "@/stores/recentSearches"
 import type { InstrumentsProfile } from "@/api/types"
@@ -22,7 +22,15 @@ const profile = ref<InstrumentsProfile | null>(null)
 const watchlistStatus = ref<string | null>(null)
 const watchlistBusy = ref(false)
 
-const tabs = computed(() => [
+/**
+ * §294 — Research has two subsections. The new dividend stock card's route
+ * names are namespaced `research-div-*`; the legacy general dividend-history
+ * tab is `research-dividends`, which does NOT match that prefix, so it stays in
+ * the General information subsection.
+ */
+const section = computed<"general" | "dividends">(() => researchSection(route.name as string | undefined))
+
+const generalTabs = computed(() => [
   { name: "research-overview", label: t("research.tabOverview") },
   { name: "research-news", label: t("research.tabNews") },
   { name: "research-fundamentals", label: t("research.tabFundamentals") },
@@ -33,6 +41,22 @@ const tabs = computed(() => [
   { name: "research-calendar", label: t("research.tabCalendar") },
   { name: "research-dividends", label: t("research.tabDividends") },
 ])
+
+const dividendTabs = computed(() => [
+  { name: "research-div-snapshot", label: t("research.divTabSnapshot") },
+  { name: "research-div-what-changed", label: t("research.divTabWhatChanged") },
+  { name: "research-div-financial-overview", label: t("research.divTabFinancialOverview") },
+  { name: "research-div-company-profile", label: t("research.divTabCompanyProfile") },
+  { name: "research-div-dividend-policy", label: t("research.divTabDividendPolicy") },
+  { name: "research-div-recent-quarter", label: t("research.divTabRecentQuarter") },
+  { name: "research-div-investment-thesis", label: t("research.divTabInvestmentThesis") },
+  { name: "research-div-risks", label: t("research.divTabRisks") },
+  { name: "research-div-valuation", label: t("research.divTabValuation") },
+  { name: "research-div-conclusion", label: t("research.divTabConclusion") },
+  { name: "research-div-all-analysis", label: t("research.divTabAllAnalysis") },
+])
+
+const tabs = computed(() => (section.value === "dividends" ? dividendTabs.value : generalTabs.value))
 
 const backTarget = computed(() => researchBackTarget(route.query))
 const preservedQuery = computed(() =>
