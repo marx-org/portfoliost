@@ -594,3 +594,19 @@ test("portfolio calendar tab renders the month grid over holdings events", async
     await expect(page.getByText("No events in this month.")).toBeVisible()
   }
 })
+
+test("consolidated calendar tab aggregates every portfolio into one grid", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/investments")
+
+  const tabs = page.getByRole("navigation", { name: "Investment sections" })
+  await tabs.getByRole("link", { name: "Calendar" }).click()
+  await expect(page).toHaveURL(/\/en\/investments\/calendar/)
+  await expect(tabs.getByRole("link", { name: "Calendar" })).toHaveClass(/tab-link--active/)
+
+  // The grid replaces the loading skeleton once the fan-out settles.
+  await expect(page.getByTestId("pf-cal-grid")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("pf-cal-skeleton")).toHaveCount(0)
+  await expect(page.getByTestId("pf-cal-day")).toHaveCount(42)
+  await expect(page.getByTestId("pf-cal-filter")).toHaveValue("all")
+})

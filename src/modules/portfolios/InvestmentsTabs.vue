@@ -38,6 +38,12 @@ const tabs = computed(() => [
     match: (path: string) => path.startsWith("/en/investments/holdings"),
   },
   {
+    // §213 — the consolidated (all-portfolios) calendar.
+    label: t("portfolios.consolidatedCalendar"),
+    to: "/en/investments/calendar",
+    match: (path: string) => path.startsWith("/en/investments/calendar"),
+  },
+  {
     // §83.6 — the cumulative (all-portfolios) performance tab. After Portfolios
     // because it summarises exactly what those cards summarise.
     label: t("portfolios.performance"),

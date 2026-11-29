@@ -466,6 +466,8 @@
     "showAll": "Pokaż wszystkie ({count})",
     "loadConsolidatedError": "Nie udało się załadować skonsolidowanych pozycji",
     "consolidatedDescription": "Otwarte pozycje ze wszystkich portfeli inwestycyjnych, z dostępną historią zamknięć.",
+    "consolidatedCalendar": "Kalendarz",
+    "consolidatedCalendarDescription": "Zdarzenia zysków, dywidend i odcięcia dywidendy ze wszystkich Twoich portfeli w jednym kalendarzu.",
     "refreshing": "Odświeżanie…",
     "loadingHoldings": "Ładowanie pozycji...",
     "retry": "Ponów",
