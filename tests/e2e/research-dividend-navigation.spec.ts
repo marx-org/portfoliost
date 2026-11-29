@@ -140,3 +140,23 @@ test("dividend policy shows the history chart with a special-dividend toggle", a
   await page.goto("/en/research/AAPL/general/dividends")
   await expect(page.getByText("Payment History")).toBeVisible({ timeout: 15000 })
 })
+
+test("narrative tabs show an honest unavailable state with no fabricated review", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/recent-quarter")
+  await expect(page.getByText("This section is not available in your language yet.")).toBeVisible({ timeout: 15000 })
+})
+
+test("conclusion repeats Not available badges from the absent review", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/conclusion")
+  await expect(page.getByRole("heading", { name: "Conclusion", exact: true }).first()).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText("Not available").first()).toBeVisible()
+})
+
+test("all our analysis shows an honest empty archive with filters", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/all-analysis")
+  await expect(page.getByText("No analysis has been published for this issuer yet.")).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole("button", { name: "Deep dives" })).toBeVisible()
+})
