@@ -160,3 +160,21 @@ test("all our analysis shows an honest empty archive with filters", async ({ pag
   await expect(page.getByText("No analysis has been published for this issuer yet.")).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole("button", { name: "Deep dives" })).toBeVisible()
 })
+
+test("valuation keeps signals distinct and opens the DCF/DDM workbench", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/valuation")
+  await expect(page.getByText("Valuation evidence")).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('[data-testid="dividend-quality-score"]')).toBeVisible()
+
+  await page.getByRole("button", { name: "Valuation workbench" }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText("Calculations are not available yet.")).toBeVisible()
+
+  // Negative baseline is rejected; Escape closes and returns focus.
+  await dialog.locator("input").first().fill("-1")
+  await expect(dialog.getByText(/positive, finite per-share baseline/)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+})
