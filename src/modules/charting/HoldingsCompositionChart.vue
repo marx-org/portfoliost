@@ -87,15 +87,15 @@ const donutSeries = computed(() => donutRows.value.map((r) => r.value))
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Holding</th>
-              <th class="px-5 py-2.5 text-right font-medium">Value</th>
-              <th class="px-5 py-2.5 text-right font-medium">Weight</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colHolding") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colValue") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colWeight") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="r in sorted" :key="r.key" class="hover:bg-surface-2 dark:hover:bg-slate-800/50">
               <td class="px-5 py-3 font-medium text-text">
-                {{ label(r) }}<span v-if="r.unknown" class="ml-1 text-xs text-amber-600">unknown</span>
+                {{ label(r) }}<span v-if="r.unknown" class="ml-1 text-xs text-amber-600">{{ t("chartTable.unknown") }}</span>
               </td>
               <td class="px-5 py-3 text-right tabular-nums">{{ formatCurrency(r.value, currency) }}</td>
               <td class="px-5 py-3 text-right tabular-nums">
@@ -109,6 +109,6 @@ const donutSeries = computed(() => donutRows.value.map((r) => r.value))
         </p>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No holdings for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartTable.noHoldings") }}</p>
   </div>
 </template>

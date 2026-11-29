@@ -47,7 +47,7 @@ const chartOptions = computed(() => withSharedChart({
 }))
 const chartSeries = computed(() => [
   {
-    name: "Cumulative income",
+    name: t("chartTable.seriesCumulativeIncome"),
     data: rows.value.map((p) => ({ x: new Date(p.date).getTime(), y: p.total ?? 0 })),
   },
 ])
@@ -64,7 +64,7 @@ const chartSeries = computed(() => [
       <table class="w-full text-sm">
         <thead>
           <tr class="text-left text-muted">
-            <th class="py-1">Month</th><th>Dividends</th><th>Interest</th><th>Cumulative</th><th>Opening</th>
+            <th class="py-1">{{ t("chartTable.colMonth") }}</th><th>{{ t("chartTable.colDividends") }}</th><th>{{ t("chartTable.colInterest") }}</th><th>{{ t("chartTable.colCumulative") }}</th><th>{{ t("chartTable.colOpening") }}</th>
           </tr>
         </thead>
         <tbody>

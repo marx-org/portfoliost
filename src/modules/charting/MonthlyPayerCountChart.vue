@@ -70,7 +70,7 @@ const chartOptions = computed(() => withSharedChart({
 }))
 const chartSeries = computed(() => [
   {
-    name: "Dividend payers",
+    name: t("chartTable.seriesDividendPayers"),
     data: monthData.value.map((d) => d.count),
   },
 ])
@@ -90,8 +90,8 @@ const chartSeries = computed(() => [
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Month</th>
-              <th class="px-5 py-2.5 text-right font-medium">Payers</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colMonth") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colPayers") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">

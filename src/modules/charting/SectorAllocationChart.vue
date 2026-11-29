@@ -65,7 +65,7 @@ const chartOptions = computed(() => withSharedChart({
   dataLabels: { formatter: (v: number) => labelCurrency(v, props.currency) },
   tooltip: { y: { formatter: (v: number) => formatCurrency(v, props.currency) } },
 }))
-const chartSeries = computed(() => [{ name: "Market value", data: rows.value.map((s) => s.value) }])
+const chartSeries = computed(() => [{ name: t("chartTable.seriesMarketValue"), data: rows.value.map((s) => s.value) }])
 </script>
 
 <template>
@@ -79,9 +79,9 @@ const chartSeries = computed(() => [{ name: "Market value", data: rows.value.map
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Sector</th>
-              <th class="px-5 py-2.5 text-right font-medium">Value</th>
-              <th class="px-5 py-2.5 text-right font-medium">Weight</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colSector") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colValue") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colWeight") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -93,7 +93,7 @@ const chartSeries = computed(() => [{ name: "Market value", data: rows.value.map
           </tbody>
         </table>
         <p class="px-5 py-2 text-xs text-muted">
-          Sectors follow the existing classification; an unknown sector is shown explicitly.
+          {{ t("chartTable.sectorNote") }}
         </p>
       </CollapsibleSection>
     </template>
