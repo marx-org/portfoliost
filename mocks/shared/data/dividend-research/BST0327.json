@@ -1,0 +1,85 @@
+{
+  "symbol": "BST0327",
+  "listing": "BST0327",
+  "synthetic": true,
+  "sections": [
+    {
+      "key": "snapshot",
+      "status": "not_applicable"
+    },
+    {
+      "key": "what-changed",
+      "status": "not_applicable"
+    },
+    {
+      "key": "financial-overview",
+      "status": "not_applicable"
+    },
+    {
+      "key": "company-profile",
+      "status": "not_applicable"
+    },
+    {
+      "key": "dividend-policy",
+      "status": "not_applicable"
+    },
+    {
+      "key": "recent-quarter",
+      "status": "not_applicable"
+    },
+    {
+      "key": "investment-thesis",
+      "status": "not_applicable"
+    },
+    {
+      "key": "risks",
+      "status": "not_applicable"
+    },
+    {
+      "key": "valuation",
+      "status": "not_applicable"
+    },
+    {
+      "key": "conclusion",
+      "status": "not_applicable"
+    },
+    {
+      "key": "all-analysis",
+      "status": "not_applicable"
+    }
+  ],
+  "review": null,
+  "coverage": {
+    "period": null,
+    "currency": "PLN",
+    "currencySource": "provider",
+    "fxAsOf": "2026-11-01T00:00:00Z",
+    "fromYear": null,
+    "toYear": null,
+    "incompleteYear": null
+  },
+  "keyFigures": [],
+  "charts": [],
+  "valuation": {
+    "analystFairValue": null,
+    "price": null,
+    "currency": "PLN",
+    "pe": null,
+    "forwardPe": null,
+    "priceFcf": null,
+    "chowder": null,
+    "conclusion": null,
+    "safetyRating": null,
+    "safetyExplanation": null,
+    "qualityScore": null
+  },
+  "provenance": {
+    "sourceUrl": null,
+    "sourceLabel": "Virtual filings",
+    "methodologyVersion": "v1",
+    "asOf": "2026-11-01T00:00:00Z",
+    "fetchedAt": "2026-11-01T06:00:00Z",
+    "reviewedAt": null
+  },
+  "analysis": []
+}

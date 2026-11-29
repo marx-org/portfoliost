@@ -1,0 +1,406 @@
+{
+  "symbol": "AAPL.US",
+  "listing": "AAPL.US",
+  "synthetic": true,
+  "sections": [
+    {
+      "key": "snapshot",
+      "status": "available"
+    },
+    {
+      "key": "what-changed",
+      "status": "available"
+    },
+    {
+      "key": "financial-overview",
+      "status": "available"
+    },
+    {
+      "key": "company-profile",
+      "status": "available"
+    },
+    {
+      "key": "dividend-policy",
+      "status": "available"
+    },
+    {
+      "key": "recent-quarter",
+      "status": "available"
+    },
+    {
+      "key": "investment-thesis",
+      "status": "available"
+    },
+    {
+      "key": "risks",
+      "status": "available"
+    },
+    {
+      "key": "valuation",
+      "status": "available"
+    },
+    {
+      "key": "conclusion",
+      "status": "available"
+    },
+    {
+      "key": "all-analysis",
+      "status": "available"
+    }
+  ],
+  "review": {
+    "id": "aapl-2026-11",
+    "date": "2026-10-20",
+    "author": "Virtual Research Desk",
+    "methodology": "Original virtual review",
+    "basis": "TTM",
+    "methodologyVersion": "v1",
+    "sections": {
+      "quarter": {
+        "en": "Quarterly results were broadly in line.",
+        "pl": "Wyniki kwartalne w normie.",
+        "sourceUrl": "https://example.com/aapl-q"
+      },
+      "thesis": {
+        "en": "A stable compounder with a long record of regular dividends.",
+        "pl": "Stabilny compounder z długą historią regularnych dywidend.",
+        "sourceUrl": "https://example.com/aapl-thesis"
+      },
+      "risks": {
+        "en": "Valuation risk if growth slows.",
+        "pl": "Ryzyko wyceny przy spadku wzrostu.",
+        "sourceUrl": "https://example.com/aapl-risks"
+      },
+      "conclusion": {
+        "en": "Fairly valued; the dividend is safe.",
+        "pl": "Ugruntowana wycena; dywidenda bezpieczna.",
+        "sourceUrl": "https://example.com/aapl-conclusion"
+      }
+    }
+  },
+  "coverage": {
+    "period": "FY",
+    "currency": "USD",
+    "currencySource": "provider",
+    "fxAsOf": "2026-11-01T00:00:00Z",
+    "fromYear": 2021,
+    "toYear": 2025,
+    "incompleteYear": null
+  },
+  "keyFigures": [
+    {
+      "label": "Revenue growth (5Y)",
+      "value": 8.2,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "EPS growth (5Y)",
+      "value": 9.1,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "Credit rating",
+      "value": null,
+      "unit": null,
+      "status": "unavailable"
+    },
+    {
+      "label": "FCF payout (forward)",
+      "value": 22,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "EPS payout (forward)",
+      "value": 20,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "ROCE",
+      "value": 45,
+      "unit": "percent",
+      "status": "available"
+    }
+  ],
+  "charts": [
+    {
+      "id": "revenue",
+      "title": "Revenue",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "revenue-0",
+          "label": "Revenue",
+          "unit": "money",
+          "data": [
+            320,
+            350,
+            380,
+            400,
+            420
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fcf-payout",
+      "title": "FCF vs dividends paid",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "fcf-payout-0",
+          "label": "Free cash flow",
+          "unit": "money",
+          "data": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ]
+        },
+        {
+          "key": "fcf-payout-1",
+          "label": "Dividends paid",
+          "unit": "money",
+          "data": [
+            3,
+            3.2,
+            3.4,
+            3.6,
+            3.8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eps-fcf",
+      "title": "EPS vs FCF per share",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "eps-fcf-0",
+          "label": "EPS",
+          "unit": "money",
+          "data": [
+            5,
+            5.5,
+            6,
+            6.4,
+            6.8
+          ]
+        },
+        {
+          "key": "eps-fcf-1",
+          "label": "FCF per share",
+          "unit": "money",
+          "data": [
+            4,
+            4.2,
+            4.5,
+            4.8,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cash-allocation",
+      "title": "Cash allocation",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "cash-allocation-0",
+          "label": "Free cash flow",
+          "unit": "money",
+          "data": [
+            80,
+            85,
+            90,
+            95,
+            100
+          ]
+        },
+        {
+          "key": "cash-allocation-1",
+          "label": "Dividends paid",
+          "unit": "money",
+          "data": [
+            3,
+            3.2,
+            3.4,
+            3.6,
+            3.8
+          ]
+        }
+      ],
+      "note": "Buybacks are not covered by the data source."
+    },
+    {
+      "id": "shares",
+      "title": "Shares outstanding",
+      "unit": "count",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "shares-0",
+          "label": "Shares",
+          "unit": "count",
+          "data": [
+            16000,
+            15900,
+            15800,
+            15700,
+            15600
+          ]
+        }
+      ]
+    },
+    {
+      "id": "balance-sheet",
+      "title": "Balance sheet",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "balance-sheet-0",
+          "label": "Equity",
+          "unit": "money",
+          "data": [
+            50000,
+            52000,
+            54000,
+            56000,
+            58000
+          ]
+        },
+        {
+          "key": "balance-sheet-1",
+          "label": "Cash",
+          "unit": "money",
+          "data": [
+            20000,
+            21000,
+            22000,
+            23000,
+            24000
+          ]
+        },
+        {
+          "key": "balance-sheet-2",
+          "label": "Total debt",
+          "unit": "money",
+          "data": [
+            10000,
+            9800,
+            9600,
+            9400,
+            9200
+          ]
+        }
+      ]
+    }
+  ],
+  "valuation": {
+    "analystFairValue": 150,
+    "price": 120,
+    "currency": "USD",
+    "pe": 18,
+    "forwardPe": 16,
+    "priceFcf": 12,
+    "chowder": 30,
+    "conclusion": "Fairly valued",
+    "safetyRating": "Safe",
+    "safetyExplanation": "Long record of regular payments.",
+    "qualityScore": {
+      "overall": 80,
+      "components": [
+        {
+          "label": "Safety",
+          "value": 90
+        },
+        {
+          "label": "Growth",
+          "value": 70
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sourceUrl": "https://example.com/aapl",
+    "sourceLabel": "Virtual filings",
+    "methodologyVersion": "v1",
+    "asOf": "2026-11-01T00:00:00Z",
+    "fetchedAt": "2026-11-01T06:00:00Z",
+    "reviewedAt": "2026-10-20T00:00:00Z"
+  },
+  "analysis": [
+    {
+      "id": "aapl-1",
+      "date": "2026-10-20",
+      "kind": "update",
+      "title": "Q4 review",
+      "sourceUrl": "https://example.com/aapl-q4",
+      "reviewVersion": "aapl-2026-11"
+    },
+    {
+      "id": "aapl-2",
+      "date": "2026-08-01",
+      "kind": "deep-dive",
+      "title": "Dividend safety deep dive",
+      "sourceUrl": "https://example.com/aapl-dd",
+      "reviewVersion": "aapl-2026-08"
+    },
+    {
+      "id": "aapl-3",
+      "date": "2026-06-01",
+      "kind": "mention",
+      "title": "Mentioned in sector note",
+      "sourceUrl": "https://example.com/sector",
+      "reviewVersion": null
+    }
+  ]
+}

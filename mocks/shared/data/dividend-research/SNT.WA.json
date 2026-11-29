@@ -1,0 +1,426 @@
+{
+  "symbol": "SNT.WA",
+  "listing": "SNT.WA",
+  "synthetic": true,
+  "sections": [
+    {
+      "key": "snapshot",
+      "status": "available"
+    },
+    {
+      "key": "what-changed",
+      "status": "available"
+    },
+    {
+      "key": "financial-overview",
+      "status": "available"
+    },
+    {
+      "key": "company-profile",
+      "status": "available"
+    },
+    {
+      "key": "dividend-policy",
+      "status": "available"
+    },
+    {
+      "key": "recent-quarter",
+      "status": "available"
+    },
+    {
+      "key": "investment-thesis",
+      "status": "available"
+    },
+    {
+      "key": "risks",
+      "status": "available"
+    },
+    {
+      "key": "valuation",
+      "status": "available"
+    },
+    {
+      "key": "conclusion",
+      "status": "available"
+    },
+    {
+      "key": "all-analysis",
+      "status": "available"
+    }
+  ],
+  "review": {
+    "id": "snt-2026-10",
+    "date": "2026-10-15",
+    "author": "Virtual Research Desk",
+    "methodology": "Original virtual review",
+    "basis": "TTM",
+    "methodologyVersion": "v1",
+    "sections": {
+      "quarter": {
+        "en": "Semiannual results confirmed the dividend.",
+        "pl": "Wyniki półroczne potwierdziły dywidendę."
+      },
+      "thesis": {
+        "en": "A defensive EUR payer with a modest but growing payout.",
+        "pl": "Defensywny płatnik EUR z niewielką, rosnącą wypłatą."
+      },
+      "risks": {
+        "en": "FX and rate sensitivity.",
+        "pl": "Wrażliwość na FX i stopy."
+      },
+      "conclusion": {
+        "en": "Undervalued on our fair value.",
+        "pl": "Niedowartościowane według naszej wyceny."
+      }
+    }
+  },
+  "coverage": {
+    "period": "FY",
+    "currency": "EUR",
+    "currencySource": "provider",
+    "fxAsOf": "2026-11-01T00:00:00Z",
+    "fromYear": 2021,
+    "toYear": 2025,
+    "incompleteYear": null
+  },
+  "keyFigures": [
+    {
+      "label": "Revenue growth (5Y)",
+      "value": 4,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "EPS growth (5Y)",
+      "value": 3,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "Credit rating",
+      "value": null,
+      "unit": null,
+      "status": "unavailable"
+    },
+    {
+      "label": "FCF payout (forward)",
+      "value": 40,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "EPS payout (forward)",
+      "value": 38,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "ROCE",
+      "value": 12,
+      "unit": "percent",
+      "status": "available"
+    }
+  ],
+  "charts": [
+    {
+      "id": "revenue",
+      "title": "Revenue",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "revenue-0",
+          "label": "Revenue",
+          "unit": "money",
+          "data": [
+            200,
+            205,
+            210,
+            215,
+            220
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fcf-payout",
+      "title": "FCF vs dividends paid",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "fcf-payout-0",
+          "label": "Free cash flow",
+          "unit": "money",
+          "data": [
+            40,
+            41,
+            42,
+            43,
+            44
+          ]
+        },
+        {
+          "key": "fcf-payout-1",
+          "label": "Dividends paid",
+          "unit": "money",
+          "data": [
+            1.2,
+            1.25,
+            1.3,
+            1.35,
+            1.4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eps-fcf",
+      "title": "EPS vs FCF per share",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "eps-fcf-0",
+          "label": "EPS",
+          "unit": "money",
+          "data": [
+            3,
+            3.1,
+            3.2,
+            3.3,
+            3.4
+          ]
+        },
+        {
+          "key": "eps-fcf-1",
+          "label": "FCF per share",
+          "unit": "money",
+          "data": [
+            2,
+            2.1,
+            2.2,
+            2.3,
+            2.4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cash-allocation",
+      "title": "Cash allocation",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "cash-allocation-0",
+          "label": "Free cash flow",
+          "unit": "money",
+          "data": [
+            40,
+            41,
+            42,
+            43,
+            44
+          ]
+        },
+        {
+          "key": "cash-allocation-1",
+          "label": "Dividends paid",
+          "unit": "money",
+          "data": [
+            1.2,
+            1.25,
+            1.3,
+            1.35,
+            1.4
+          ]
+        }
+      ],
+      "note": "Buybacks are not covered by the data source."
+    },
+    {
+      "id": "shares",
+      "title": "Shares outstanding",
+      "unit": "count",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "shares-0",
+          "label": "Shares",
+          "unit": "count",
+          "data": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "balance-sheet",
+      "title": "Balance sheet",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "balance-sheet-0",
+          "label": "Equity",
+          "unit": "money",
+          "data": [
+            300,
+            310,
+            320,
+            330,
+            340
+          ]
+        },
+        {
+          "key": "balance-sheet-1",
+          "label": "Cash",
+          "unit": "money",
+          "data": [
+            50,
+            52,
+            54,
+            56,
+            58
+          ]
+        },
+        {
+          "key": "balance-sheet-2",
+          "label": "Total debt",
+          "unit": "money",
+          "data": [
+            80,
+            78,
+            76,
+            74,
+            72
+          ]
+        }
+      ]
+    }
+  ],
+  "valuation": {
+    "analystFairValue": 60,
+    "price": 50,
+    "currency": "EUR",
+    "pe": 14,
+    "forwardPe": 13,
+    "priceFcf": 11,
+    "chowder": 25,
+    "conclusion": "Undervalued",
+    "safetyRating": "Safe",
+    "safetyExplanation": "Two payments a year, covered.",
+    "qualityScore": {
+      "overall": 75,
+      "components": [
+        {
+          "label": "Safety",
+          "value": 85
+        },
+        {
+          "label": "Growth",
+          "value": 60
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sourceUrl": "https://example.com/snt",
+    "sourceLabel": "Virtual filings",
+    "methodologyVersion": "v1",
+    "asOf": "2026-11-01T00:00:00Z",
+    "fetchedAt": "2026-11-01T06:00:00Z",
+    "reviewedAt": "2026-10-15T00:00:00Z"
+  },
+  "analysis": [
+    {
+      "id": "snt-1",
+      "date": "2026-10-15",
+      "kind": "update",
+      "title": "Semiannual update",
+      "sourceUrl": "https://example.com/snt-h1",
+      "reviewVersion": "snt-2026-10"
+    },
+    {
+      "id": "snt-2",
+      "date": "2026-04-15",
+      "kind": "update",
+      "title": "Annual review",
+      "sourceUrl": "https://example.com/snt-fy",
+      "reviewVersion": "snt-2026-04"
+    },
+    {
+      "id": "snt-3",
+      "date": "2026-02-01",
+      "kind": "note",
+      "title": "FX note",
+      "sourceUrl": null,
+      "reviewVersion": null
+    },
+    {
+      "id": "snt-4",
+      "date": "2026-01-10",
+      "kind": "mention",
+      "title": "European payer screen",
+      "sourceUrl": "https://example.com/eu",
+      "reviewVersion": null
+    },
+    {
+      "id": "snt-5",
+      "date": "2025-12-01",
+      "kind": "deep-dive",
+      "title": "Payout coverage",
+      "sourceUrl": "https://example.com/snt-dd",
+      "reviewVersion": "snt-2025-12"
+    },
+    {
+      "id": "snt-6",
+      "date": "2025-10-01",
+      "kind": "update",
+      "title": "Q3 update",
+      "sourceUrl": "https://example.com/snt-q3",
+      "reviewVersion": "snt-2025-10"
+    }
+  ]
+}

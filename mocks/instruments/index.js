@@ -1,5 +1,6 @@
 import { requireAuth } from "../lib/auth.js"
-import { loadJson, loadRaw, loadResearch, loadUniverse, normalize, researchSymbols } from "../lib/data.js"
+import { loadJson, loadRaw, loadResearch, loadUniverse, normalize, researchSymbols, loadDividendResearch } from "../lib/data.js"
+import { computeValuation } from "../lib/dividend-valuation.js"
 import { logoPath } from "../lib/data.js"
 import { convertSeriesAs, dropUnconvertible, targetCurrencyParam } from "../lib/demo-fx.js"
 
@@ -460,5 +461,66 @@ export function register(app) {
       })
     }
     ctx.res.json(transcript)
+  })
+
+  // ── §294 dividend research (virtual data) ─────────────────────────────────
+  app.get("/api/instruments/:symbol/dividend-research", (ctx) => {
+    if (!requireAuth(ctx)) return
+    const symbol = String(ctx.params.symbol).toUpperCase()
+    const fixture = loadDividendResearch(symbol)
+    if (!fixture) return ctx.res.status(404).json({ error: "NotFound", message: `Unknown symbol ${symbol}` })
+
+    const years = Number(ctx.query.years) || 5
+    if (![5, 10, 15, 20].includes(years)) {
+      return ctx.res.status(400).json({ error: "BadRequest", message: "years must be one of 5,10,15,20" })
+    }
+    const reviewId = ctx.query.reviewId ? String(ctx.query.reviewId) : null
+    if (reviewId && reviewId !== fixture.review?.id) {
+      return ctx.res.status(404).json({ error: "NotFound", message: `Unknown review ${reviewId}` })
+    }
+
+    const { analysis, ...card } = fixture
+    card.charts = (card.charts || []).map((c) => ({
+      ...c,
+      categories: c.categories.slice(-years),
+      series: c.series.map((s) => ({ ...s, data: s.data.slice(-years) })),
+    }))
+    return ctx.res.json(card)
+  })
+
+  app.get("/api/instruments/:symbol/dividend-research/analysis", (ctx) => {
+    if (!requireAuth(ctx)) return
+    const symbol = String(ctx.params.symbol).toUpperCase()
+    const fixture = loadDividendResearch(symbol)
+    if (!fixture) return ctx.res.status(404).json({ error: "NotFound", message: `Unknown symbol ${symbol}` })
+
+    const kind = ctx.query.kind ? String(ctx.query.kind) : null
+    if (kind && !["update", "deep-dive", "mention", "note"].includes(kind)) {
+      return ctx.res.status(400).json({ error: "BadRequest", message: "invalid kind" })
+    }
+    const limit = Math.min(100, Math.max(1, Number(ctx.query.limit) || 20))
+    const cursor = Number(ctx.query.cursor) || 0
+    if (!Number.isInteger(cursor) || cursor < 0) {
+      return ctx.res.status(400).json({ error: "BadRequest", message: "invalid cursor" })
+    }
+    const filtered = kind ? (fixture.analysis || []).filter((i) => i.kind === kind) : fixture.analysis || []
+    const items = filtered.slice(cursor, cursor + limit)
+    const next = cursor + limit < filtered.length ? String(cursor + limit) : null
+    return ctx.res.json({ items, nextCursor: next, total: filtered.length })
+  })
+
+  app.post("/api/instruments/:symbol/dividend-research/valuation", (ctx) => {
+    if (!requireAuth(ctx)) return
+    const symbol = String(ctx.params.symbol).toUpperCase()
+    const fixture = loadDividendResearch(symbol)
+    if (!fixture) return ctx.res.status(404).json({ error: "NotFound", message: `Unknown symbol ${symbol}` })
+    const body = ctx.body ?? {}
+    const { result, errors } = computeValuation(body, {
+      price: fixture.valuation?.price ?? null,
+      shareCount: null,
+      asOf: fixture.provenance?.asOf ?? null,
+    })
+    if (errors) return ctx.res.status(422).json({ errors })
+    return ctx.res.json(result)
   })
 }

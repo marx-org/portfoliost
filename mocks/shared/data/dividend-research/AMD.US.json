@@ -1,0 +1,386 @@
+{
+  "symbol": "AMD.US",
+  "listing": "AMD.US",
+  "synthetic": true,
+  "sections": [
+    {
+      "key": "snapshot",
+      "status": "available"
+    },
+    {
+      "key": "what-changed",
+      "status": "unavailable"
+    },
+    {
+      "key": "financial-overview",
+      "status": "available"
+    },
+    {
+      "key": "company-profile",
+      "status": "available"
+    },
+    {
+      "key": "dividend-policy",
+      "status": "partial"
+    },
+    {
+      "key": "recent-quarter",
+      "status": "available"
+    },
+    {
+      "key": "investment-thesis",
+      "status": "available"
+    },
+    {
+      "key": "risks",
+      "status": "available"
+    },
+    {
+      "key": "valuation",
+      "status": "available"
+    },
+    {
+      "key": "conclusion",
+      "status": "available"
+    },
+    {
+      "key": "all-analysis",
+      "status": "available"
+    }
+  ],
+  "review": {
+    "id": "amd-2024-11",
+    "date": "2024-11-01",
+    "author": "Virtual Research Desk",
+    "methodology": "Original virtual review",
+    "basis": "forward",
+    "methodologyVersion": "v1",
+    "sections": {
+      "quarter": {
+        "en": "A weak quarter with a suspended buyback.",
+        "pl": "Słaby kwartał z zawieszonym skupem."
+      },
+      "thesis": {
+        "en": "A stressed payer; the dividend is at risk.",
+        "pl": "Płatnik w tarapatach; dywidenda zagrożona."
+      },
+      "risks": {
+        "en": "A dividend cut is possible.",
+        "pl": "Możliwa obniżka dywidendy."
+      },
+      "conclusion": {
+        "en": "Overvalued overall, but the Weiss signal is Undervalued.",
+        "pl": "Ogólnie przewartościowane, ale sygnał Weiss niedowartościowany."
+      }
+    }
+  },
+  "coverage": {
+    "period": "FY",
+    "currency": "USD",
+    "currencySource": "unknown",
+    "fxAsOf": null,
+    "fromYear": 2021,
+    "toYear": 2025,
+    "incompleteYear": 2026
+  },
+  "keyFigures": [
+    {
+      "label": "Revenue growth (5Y)",
+      "value": -2,
+      "unit": "percent",
+      "status": "available"
+    },
+    {
+      "label": "EPS growth (5Y)",
+      "value": null,
+      "unit": null,
+      "status": "unavailable"
+    },
+    {
+      "label": "Credit rating",
+      "value": null,
+      "unit": null,
+      "status": "unavailable"
+    },
+    {
+      "label": "FCF payout (forward)",
+      "value": null,
+      "unit": null,
+      "status": "unavailable"
+    },
+    {
+      "label": "EPS payout (forward)",
+      "value": null,
+      "unit": null,
+      "status": "unavailable"
+    },
+    {
+      "label": "ROCE",
+      "value": 4,
+      "unit": "percent",
+      "status": "available"
+    }
+  ],
+  "charts": [
+    {
+      "id": "revenue",
+      "title": "Revenue",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "revenue-0",
+          "label": "Revenue",
+          "unit": "money",
+          "data": [
+            300,
+            290,
+            280,
+            270,
+            260
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fcf-payout",
+      "title": "FCF vs dividends paid",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "fcf-payout-0",
+          "label": "Free cash flow",
+          "unit": "money",
+          "data": [
+            -10,
+            -12,
+            -14,
+            -16,
+            -18
+          ]
+        },
+        {
+          "key": "fcf-payout-1",
+          "label": "Dividends paid",
+          "unit": "money",
+          "data": [
+            1,
+            1,
+            0.5,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eps-fcf",
+      "title": "EPS vs FCF per share",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "eps-fcf-0",
+          "label": "EPS",
+          "unit": "money",
+          "data": [
+            2,
+            1.5,
+            0,
+            -1,
+            -2
+          ]
+        },
+        {
+          "key": "eps-fcf-1",
+          "label": "FCF per share",
+          "unit": "money",
+          "data": [
+            1,
+            0.8,
+            0.5,
+            0.2,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cash-allocation",
+      "title": "Cash allocation",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "cash-allocation-0",
+          "label": "Free cash flow",
+          "unit": "money",
+          "data": [
+            -10,
+            -12,
+            -14,
+            -16,
+            -18
+          ]
+        },
+        {
+          "key": "cash-allocation-1",
+          "label": "Dividends paid",
+          "unit": "money",
+          "data": [
+            1,
+            1,
+            0.5,
+            0,
+            0
+          ]
+        }
+      ],
+      "note": "Buybacks are not covered by the data source."
+    },
+    {
+      "id": "shares",
+      "title": "Shares outstanding",
+      "unit": "count",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "shares-0",
+          "label": "Shares",
+          "unit": "count",
+          "data": [
+            1000,
+            1000,
+            1000,
+            1000,
+            1000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "balance-sheet",
+      "title": "Balance sheet",
+      "unit": "money",
+      "categories": [
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025"
+      ],
+      "series": [
+        {
+          "key": "balance-sheet-0",
+          "label": "Equity",
+          "unit": "money",
+          "data": [
+            200,
+            190,
+            180,
+            170,
+            160
+          ]
+        },
+        {
+          "key": "balance-sheet-1",
+          "label": "Cash",
+          "unit": "money",
+          "data": [
+            30,
+            28,
+            26,
+            24,
+            22
+          ]
+        },
+        {
+          "key": "balance-sheet-2",
+          "label": "Total debt",
+          "unit": "money",
+          "data": [
+            120,
+            122,
+            124,
+            126,
+            128
+          ]
+        }
+      ]
+    }
+  ],
+  "valuation": {
+    "analystFairValue": 80,
+    "price": 100,
+    "currency": "USD",
+    "pe": null,
+    "forwardPe": null,
+    "priceFcf": null,
+    "chowder": 10,
+    "conclusion": "Overvalued",
+    "safetyRating": "Undervalued",
+    "safetyExplanation": "Historical Weiss signal disagrees with the conclusion.",
+    "qualityScore": {
+      "overall": 30,
+      "components": [
+        {
+          "label": "Safety",
+          "value": 20
+        },
+        {
+          "label": "Growth",
+          "value": 40
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "sourceUrl": "https://example.com/amd",
+    "sourceLabel": "Virtual filings",
+    "methodologyVersion": "v1",
+    "asOf": "2026-11-01T00:00:00Z",
+    "fetchedAt": "2026-11-01T06:00:00Z",
+    "reviewedAt": "2024-11-01T00:00:00Z"
+  },
+  "analysis": [
+    {
+      "id": "amd-1",
+      "date": "2024-11-01",
+      "kind": "update",
+      "title": "Stress review",
+      "sourceUrl": "https://example.com/amd-stress",
+      "reviewVersion": "amd-2024-11"
+    }
+  ]
+}
