@@ -8,9 +8,11 @@
  */
 import { computed, reactive, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
+import { useRoute } from "vue-router"
 import DividendForecastScenarioTable from "./DividendForecastScenarioTable.vue"
 import DividendMultipleScenarioCard from "./DividendMultipleScenarioCard.vue"
 import DividendScenarioChart from "./DividendScenarioChart.vue"
+import { useDividendResearch } from "./useDividendResearch"
 import {
   defaultWorkbench,
   exportScenarioCsv,
@@ -35,6 +37,9 @@ const props = withDefaults(
   { results: () => ({}) },
 )
 const { t } = useI18n()
+const route = useRoute()
+const symbol = computed(() => String(route.params.symbol).toUpperCase())
+const { scenarioResult, scenarioError, scenarioBusy, submitScenario } = useDividendResearch(() => symbol.value)
 
 const state = reactive(defaultWorkbench())
 const selected = ref<ScenarioKey>("base")
@@ -47,7 +52,35 @@ const discountStr = ref("0")
 const scenario = computed(() => state.scenarios[selected.value])
 const methods = computed(() => MODEL_METHODS.map((m) => ({ ...m, label: t(m.label) })))
 const multipleValid = computed(() => minMaxValid(parseLocaleNumber(minStr.value), parseLocaleNumber(maxStr.value)))
-const result = computed(() => props.results[selected.value] ?? null)
+const result = computed(() => {
+  const r = scenarioResult.value
+  if (!r) return null
+  return { presentValue: r.presentValue ?? null, terminalValue: r.terminalValue ?? null, perShare: r.perShare ?? null }
+})
+
+watch(scenarioResult, (r) => {
+  if (!r) return
+  state.scenarios[selected.value].price = r.price ?? null
+  state.scenarios[selected.value].cagr = r.cagr ?? null
+})
+
+function submit() {
+  applyAssumptions()
+  const s = scenario.value
+  const base = s.years[0]?.eps || s.years[0]?.revenue || 0
+  void submitScenario({
+    model: state.method,
+    basis: state.basis,
+    scenario: selected.value,
+    perShareBaseline: base,
+    horizon: s.years.length,
+    stageGrowth: s.growth,
+    discountRate: s.discountRate,
+    terminalMode: s.exitMultiple > 0 ? "multiple" : "growth",
+    terminalMultiple: s.exitMultiple,
+    terminalGrowth: 0,
+  })
+}
 
 watch(
   () => props.results,
@@ -100,8 +133,11 @@ function downloadCsv() {
       <div class="flex gap-2">
         <button type="button" class="btn-ghost text-sm" @click="reset">{{ t("research.divScenarioReset") }}</button>
         <button type="button" class="btn-secondary text-sm" @click="downloadCsv">{{ t("research.divWbExport") }}</button>
+        <button type="button" class="btn-primary text-sm" :disabled="scenarioBusy" @click="submit">{{ t("research.divWbCalculate") }}</button>
       </div>
     </div>
+
+    <p v-if="scenarioError" class="rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-danger">{{ scenarioError }}</p>
 
     <div class="flex flex-wrap gap-2">
       <button

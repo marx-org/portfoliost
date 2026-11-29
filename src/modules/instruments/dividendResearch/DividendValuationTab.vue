@@ -1,63 +1,54 @@
 <script setup lang="ts">
 /**
- * §294 — Valuation tab. Analyst fair value, multiples, historical yield bands and
- * the Weiss quality signal are distinct and render "Not available" until a real
- * source exists; the original DCF/DDM form validates and emits a request but
- * does not claim an unimplemented calculation.
+ * §294 — Valuation tab, backed by the contract card. Analyst fair value,
+ * multiples, yield and the Weiss quality signal are distinct and read Not
+ * available when the API has none. The quick dialog and full workbench share the
+ * same scenario state; results come from the mock valuation endpoint.
  */
-import { computed, onMounted, ref } from "vue"
+import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
-import { getQuote } from "@/api/instruments"
-import type { QuoteAapl } from "@/api/types"
 import { formatAmount, formatNumber } from "@/utils/format"
 import DividendYieldChart from "./DividendYieldChart.vue"
 import DividendQualityScore from "./DividendQualityScore.vue"
 import DividendValuationScenarioDialog, { type ScenarioResult } from "./DividendValuationScenarioDialog.vue"
 import DividendValuationWorkbench from "./DividendValuationWorkbench.vue"
 import { renderValuationEvidence, type QualityScore } from "./valuation"
+import { useDividendResearch } from "./useDividendResearch"
 
 const { t } = useI18n()
 const route = useRoute()
 const symbol = computed(() => String(route.params.symbol).toUpperCase())
+const { card, loading } = useDividendResearch(() => symbol.value)
 
-const quote = ref<QuoteAapl | null>(null)
-const loading = ref(true)
 const dialogOpen = ref(false)
 const trigger = ref<HTMLElement | null>(null)
 const result = ref<ScenarioResult | null>(null)
 const view = ref<"summary" | "workbench">("summary")
 
-onMounted(async () => {
-  try {
-    quote.value = await getQuote(symbol.value)
-  } catch {
-    quote.value = null
-  } finally {
-    loading.value = false
-  }
-})
+const currency = computed(() => card.value?.valuation?.currency ?? card.value?.coverage?.currency ?? null)
+const price = computed(() => card.value?.valuation?.price ?? null)
 
-const currency = computed(() => quote.value?.currency ?? null)
-const price = computed(() => quote.value?.currentPrice ?? null)
-
-const evidence = computed(() =>
-  renderValuationEvidence(
+const evidence = computed(() => {
+  const v = card.value?.valuation
+  return renderValuationEvidence(
     {
-      analystFairValue: null,
+      analystFairValue: v?.analystFairValue ?? null,
       price: price.value,
       currency: currency.value,
-      pe: null,
-      forwardPe: null,
-      priceFcf: null,
-      chowder: null,
+      pe: v?.pe ?? null,
+      forwardPe: v?.forwardPe ?? null,
+      priceFcf: v?.priceFcf ?? null,
+      chowder: v?.chowder ?? null,
     },
-    { t, money: (v, c) => formatAmount(v, c), number: (v) => formatNumber(v, 2) },
-  ),
-)
+    { t, money: (val, c) => formatAmount(val, c), number: (val) => formatNumber(val, 2) },
+  )
+})
 
-// No historical yield-band or quality-score source in the UI phase.
-const qualityScore: QualityScore | null = null
+const qualityScore = computed((): QualityScore | null => {
+  const q = card.value?.valuation?.qualityScore
+  return q ? ({ overall: q.overall ?? 0, components: q.components ?? [] } as QualityScore) : null
+})
 
 function closeDialog() {
   dialogOpen.value = false

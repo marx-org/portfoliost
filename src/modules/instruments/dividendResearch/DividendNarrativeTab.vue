@@ -1,28 +1,21 @@
 <script setup lang="ts">
 /**
- * §294 — one review narrative section (Recent Quarter / Investment Thesis /
- * Risks & Bear Case / Conclusion). Review text is dated and versioned; a missing
- * locale or section is an explicit unavailable state, and source links are
- * allowlisted. Conclusion repeats the badges from the same review object.
+ * §294 — one review narrative section, backed by the contract card's immutable
+ * review. A missing section/locale is an explicit unavailable state; source
+ * links are allowlisted. Conclusion repeats the review's own badges.
  */
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
-import {
-  conclusionBadges,
-  sectionContent,
-  type Locale,
-  type NarrativeSection,
-  type ReviewDoc,
-} from "./narrative"
+import { conclusionBadges, sectionContent, type Locale, type NarrativeSection, type ReviewDoc } from "./narrative"
+import { useDividendResearch } from "./useDividendResearch"
 
-const props = withDefaults(
-  defineProps<{ section?: NarrativeSection; review?: ReviewDoc | null }>(),
-  { review: null },
-)
+const props = defineProps<{ section?: NarrativeSection }>()
 
 const { t, locale } = useI18n()
 const route = useRoute()
+const symbol = computed(() => String(route.params.symbol).toUpperCase())
+const { card } = useDividendResearch(() => symbol.value)
 
 const SECTION_BY_ROUTE: Record<string, NarrativeSection> = {
   "research-div-recent-quarter": "quarter",
@@ -30,7 +23,6 @@ const SECTION_BY_ROUTE: Record<string, NarrativeSection> = {
   "research-div-risks": "risks",
   "research-div-conclusion": "conclusion",
 }
-
 const SECTION_TITLE: Record<NarrativeSection, string> = {
   quarter: "research.divTabRecentQuarter",
   thesis: "research.divTabInvestmentThesis",
@@ -38,12 +30,28 @@ const SECTION_TITLE: Record<NarrativeSection, string> = {
   conclusion: "research.divTabConclusion",
 }
 
-const section = computed<NarrativeSection>(
-  () => props.section ?? SECTION_BY_ROUTE[String(route.name)] ?? "quarter",
-)
+const section = computed<NarrativeSection>(() => props.section ?? SECTION_BY_ROUTE[String(route.name)] ?? "quarter")
 const activeLocale = computed<Locale>(() => (locale.value === "pl" ? "pl" : "en"))
-const content = computed(() => sectionContent(props.review, section.value, activeLocale.value))
-const badges = computed(() => conclusionBadges(props.review))
+
+const review = computed((): ReviewDoc | null => {
+  const r = card.value?.review
+  if (!r) return null
+  const v = card.value?.valuation
+  return {
+    date: r.date ?? "",
+    author: r.author ?? "",
+    methodology: r.methodology ?? "",
+    sections: r.sections as ReviewDoc["sections"],
+    conclusion: {
+      safetyRating: v?.safetyRating ?? "Not available",
+      valuation: v?.conclusion ?? "Not available",
+      summary: "",
+    },
+  }
+})
+
+const content = computed(() => sectionContent(review.value, section.value, activeLocale.value))
+const badges = computed(() => conclusionBadges(review.value))
 const title = computed(() => t(SECTION_TITLE[section.value]))
 </script>
 

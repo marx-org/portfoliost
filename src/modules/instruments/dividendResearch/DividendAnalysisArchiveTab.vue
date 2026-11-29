@@ -1,26 +1,25 @@
 <script setup lang="ts">
 /**
- * §294 — All our analysis: an issuer analysis archive (updates, deep dives,
- * research mentions/notes) with kind filters, show-more pagination, dates,
- * source links and the selected review version. Not a newsletter or News
- * dashboard; with no source it shows an honest empty state.
+ * §294 — All our analysis, backed by the cursor-paginated analysis endpoint.
+ * Kind filters and show-more run over the loaded page; source links are
+ * allowlisted and an empty archive is an honest empty state.
  */
-import { computed, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import {
-  filterAnalysisItems,
-  pageAnalysisItems,
-  sanitizeSourceUrl,
-  type AnalysisFilter,
-  type AnalysisItem,
-} from "./narrative"
+import { useRoute } from "vue-router"
+import { filterAnalysisItems, pageAnalysisItems, sanitizeSourceUrl, type AnalysisFilter, type AnalysisItem } from "./narrative"
+import { useDividendResearch } from "./useDividendResearch"
 
-const props = withDefaults(defineProps<{ items?: AnalysisItem[] }>(), { items: () => [] })
 const { t } = useI18n()
+const route = useRoute()
+const symbol = computed(() => String(route.params.symbol).toUpperCase())
+const { analysis, analysisLoading, analysisError, loadAnalysis } = useDividendResearch(() => symbol.value)
 
 const filter = ref<AnalysisFilter>("all")
 const page = ref(1)
 const size = 5
+
+onMounted(() => void loadAnalysis({ limit: 100 }))
 
 const FILTERS: { value: AnalysisFilter; label: string }[] = [
   { value: "all", label: "research.divArchiveAll" },
@@ -30,7 +29,8 @@ const FILTERS: { value: AnalysisFilter; label: string }[] = [
   { value: "note", label: "research.divArchiveNotes" },
 ]
 
-const filtered = computed(() => filterAnalysisItems(props.items, filter.value))
+const items = computed<AnalysisItem[]>(() => (analysis.value?.items ?? []) as AnalysisItem[])
+const filtered = computed(() => filterAnalysisItems(items.value, filter.value))
 const shown = computed(() => pageAnalysisItems(filtered.value, page.value, size))
 const hasMore = computed(() => shown.value.length < filtered.value.length)
 
@@ -38,7 +38,6 @@ function setFilter(value: AnalysisFilter) {
   filter.value = value
   page.value = 1
 }
-
 function sourceOf(item: AnalysisItem): string | null {
   return sanitizeSourceUrl(item.sourceUrl)
 }
@@ -46,6 +45,9 @@ function sourceOf(item: AnalysisItem): string | null {
 
 <template>
   <div class="space-y-6" data-testid="dividend-archive">
+    <p v-if="analysisError" class="rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-danger">{{ analysisError }}</p>
+    <p v-if="analysisLoading" class="text-sm text-muted">{{ t("research.loadingResearch") }}</p>
+
     <div class="flex flex-wrap gap-2">
       <button
         v-for="f in FILTERS"
@@ -60,7 +62,7 @@ function sourceOf(item: AnalysisItem): string | null {
       </button>
     </div>
 
-    <p v-if="!filtered.length" class="card p-6 text-sm text-muted">{{ t("research.divArchiveEmpty") }}</p>
+    <p v-if="!filtered.length && !analysisLoading" class="card p-6 text-sm text-muted">{{ t("research.divArchiveEmpty") }}</p>
 
     <ul v-else class="space-y-3">
       <li v-for="item in shown" :key="item.id" class="card p-4">

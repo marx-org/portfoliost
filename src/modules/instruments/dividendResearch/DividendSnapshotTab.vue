@@ -1,16 +1,15 @@
 <script setup lang="ts">
 /**
- * §294 — Dividend Snapshot. Presentational: it renders the tiles built from the
- * loaded view model and links to the evidence tabs. Review/safety/fair-value
- * signals are null in the UI phase, so those tiles read "Not available" /
- * "Not reviewed" instead of invented numbers.
+ * §294 — Dividend Snapshot, now backed by the contract card. Review, safety and
+ * fair value come from the API (or read Not available / Not reviewed when the
+ * instrument has no review); nothing is fabricated.
  */
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 import CurrencyWarningBadge from "@/components/CurrencyWarningBadge.vue"
 import { formatAmount, formatPercent } from "@/utils/format"
-import { buildSnapshotTiles, reviewStaleness, targetEvidenceTab } from "./presentation"
+import { buildSnapshotTiles, reviewStaleness, targetEvidenceTab, type SnapshotModel } from "./presentation"
 import { useDividendResearch } from "./useDividendResearch"
 
 const props = withDefaults(defineProps<{ now?: number }>(), { now: () => Date.now() })
@@ -18,9 +17,26 @@ const props = withDefaults(defineProps<{ now?: number }>(), { now: () => Date.no
 const { t } = useI18n()
 const route = useRoute()
 const symbol = computed(() => String(route.params.symbol).toUpperCase())
-const { loading, error, model } = useDividendResearch(() => symbol.value)
+const { card, loading, error } = useDividendResearch(() => symbol.value)
 
-const snapshot = computed(() => model())
+const snapshot = computed<SnapshotModel>(() => {
+  const c = card.value
+  const v = c?.valuation
+  const review = c?.review
+  return {
+    symbol: symbol.value,
+    name: null,
+    price: v?.price ?? null,
+    currency: v?.currency ?? c?.coverage?.currency ?? null,
+    currencySource: c?.coverage?.currencySource ?? null,
+    marketTimestamp: c?.provenance?.asOf ? new Date(c.provenance.asOf).getTime() : null,
+    review: review
+      ? { date: review.date, author: review.author, methodology: review.methodology, basis: review.basis ?? "TTM" }
+      : null,
+    safety: v?.safetyRating ? { rating: v.safetyRating, explanation: v.safetyExplanation ?? "" } : null,
+    valuation: v?.analystFairValue != null ? { fairValue: v.analystFairValue, currency: v.currency ?? c?.coverage?.currency ?? null } : null,
+  } as SnapshotModel
+})
 const staleness = computed(() => reviewStaleness(snapshot.value.review, props.now))
 
 const tiles = computed(() =>

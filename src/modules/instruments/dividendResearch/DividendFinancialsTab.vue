@@ -1,59 +1,53 @@
 <script setup lang="ts">
 /**
- * §294 — Financial Overview. Review-bound key figures (growth, credit rating,
- * forward payout, ROCE) have no source in the UI phase and read "Not available";
- * the six charts render only the fiscal years the fundamentals actually cover.
+ * §294 — Financial Overview, backed by the contract card. The six charts and the
+ * review key figures come from the API; the range control refetches with the
+ * selected `years` and only the covered years are returned (never fabricated).
  */
-import { computed, onMounted, ref } from "vue"
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
-import { getInstrumentFundamentals } from "@/api/instruments"
-import type { components } from "@/api/types"
 import CurrencyWarningBadge from "@/components/CurrencyWarningBadge.vue"
-import type { CurrencySource } from "@/utils/instrumentCurrency"
+import { formatAmount, formatNumber, formatPercent } from "@/utils/format"
 import DividendFinancialChart from "./DividendFinancialChart.vue"
-import { buildFinancialCharts, type YearRange } from "./financials"
+import { useDividendResearch } from "./useDividendResearch"
 
 const { t } = useI18n()
 const route = useRoute()
-const symbol = String(route.params.symbol).toUpperCase()
+const symbol = computed(() => String(route.params.symbol).toUpperCase())
+const { card, loading, error, years, loadCard } = useDividendResearch(() => symbol.value)
 
-const data = ref<components["schemas"]["FundamentalsData"] | null>(null)
-const loading = ref(true)
-const error = ref<string | null>(null)
-const range = ref<YearRange>(5)
+const currency = computed(() => card.value?.coverage?.currency ?? card.value?.valuation?.currency ?? null)
+const currencySource = computed(() => card.value?.coverage?.currencySource ?? null)
+const charts = computed(() =>
+  (card.value?.charts ?? []).map((c) => ({
+    id: c.id,
+    title: c.title ?? c.id,
+    unit: c.unit ?? "money",
+    categories: c.categories,
+    series: c.series.map((s) => ({ key: s.key, label: s.label ?? s.key, unit: s.unit ?? c.unit ?? "money", data: s.data })),
+    note: c.note ?? undefined,
+  })),
+)
 
-onMounted(async () => {
-  try {
-    data.value = await getInstrumentFundamentals(symbol)
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : t("research.loadFundamentalsError")
-  } finally {
-    loading.value = false
-  }
-})
-
-const currency = computed(() => data.value?.currency ?? null)
-const currencySource = computed<CurrencySource | null>(() => data.value?.currencySource ?? null)
-const charts = computed(() => buildFinancialCharts(data.value, range.value, t))
-
-const ranges: { value: YearRange; label: string }[] = [
+const ranges: { value: number; label: string }[] = [
   { value: 5, label: "5Y" },
   { value: 10, label: "10Y" },
   { value: 15, label: "15Y" },
   { value: 20, label: "20Y" },
-  { value: "all", label: t("research.divFinAll") },
 ]
 
-// Review-bound figures — no review source yet, so every one is unavailable.
-const keyFigures = computed(() => [
-  t("research.divFinRevenueGrowth5y"),
-  t("research.divFinEpsGrowth5y"),
-  t("research.divFinCreditRating"),
-  t("research.divFinFcfPayoutForward"),
-  t("research.divFinEpsPayoutForward"),
-  t("research.divFinRoce"),
-])
+function setRange(v: number) {
+  years.value = v
+  void loadCard()
+}
+
+function figureValue(f: { value?: number | null; unit?: string | null }): string {
+  if (f.value == null) return t("research.notAvailable")
+  if (f.unit === "percent") return formatPercent(f.value, 1)
+  if (f.unit === "money") return formatAmount(f.value, currency.value)
+  return formatNumber(f.value, 1)
+}
 </script>
 
 <template>
@@ -71,10 +65,11 @@ const keyFigures = computed(() => [
           </span>
         </div>
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <div v-for="label in keyFigures" :key="label" class="rounded-lg bg-surface-2 p-4">
-            <p class="text-xs text-muted">{{ label }}</p>
-            <p class="text-lg font-semibold text-muted">{{ t("research.notAvailable") }}</p>
+          <div v-for="f in card?.keyFigures ?? []" :key="f.label" class="rounded-lg bg-surface-2 p-4">
+            <p class="text-xs text-muted">{{ f.label }}</p>
+            <p class="text-lg font-semibold" :class="f.value == null ? 'text-muted' : ''">{{ figureValue(f) }}</p>
           </div>
+          <p v-if="!card?.keyFigures?.length" class="text-sm text-muted">{{ t("research.notAvailable") }}</p>
         </div>
       </div>
 
@@ -82,12 +77,12 @@ const keyFigures = computed(() => [
         <span class="text-sm text-muted">{{ t("research.divFinRange") }}</span>
         <button
           v-for="r in ranges"
-          :key="String(r.value)"
+          :key="r.value"
           type="button"
           class="text-xs"
-          :class="range === r.value ? 'btn-primary' : 'btn-secondary'"
-          :aria-pressed="range === r.value"
-          @click="range = r.value"
+          :class="years === r.value ? 'btn-primary' : 'btn-secondary'"
+          :aria-pressed="years === r.value"
+          @click="setRange(r.value)"
         >
           {{ r.label }}
         </button>
@@ -96,6 +91,7 @@ const keyFigures = computed(() => [
       <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <DividendFinancialChart v-for="chart in charts" :key="chart.id" :def="chart" :currency="currency" />
       </div>
+      <p v-if="!charts.length" class="text-sm text-muted">{{ t("research.notAvailable") }}</p>
     </template>
   </div>
 </template>

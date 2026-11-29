@@ -113,6 +113,55 @@ export async function getInstrumentDividends(symbol: string): Promise<components
   return http.get<components["schemas"]["DividendsData"]>(`/api/instruments/${symbol}/dividends`)
 }
 
+// ── §294 dividend research (contract-backed) ────────────────────────────────
+export interface DividendResearchQuery {
+  years?: number
+  reviewId?: string
+}
+
+export async function getInstrumentDividendResearch(
+  symbol: string,
+  opts: DividendResearchQuery = {},
+): Promise<components["schemas"]["DividendResearchData"]> {
+  const q = new URLSearchParams()
+  if (opts.years != null) q.set("years", String(opts.years))
+  if (opts.reviewId) q.set("reviewId", opts.reviewId)
+  const qs = q.toString()
+  return http.get<components["schemas"]["DividendResearchData"]>(
+    `/api/instruments/${symbol}/dividend-research${qs ? `?${qs}` : ""}`,
+  )
+}
+
+export interface DividendAnalysisQuery {
+  kind?: "update" | "deep-dive" | "mention" | "note"
+  cursor?: string
+  limit?: number
+}
+
+export async function getDividendResearchAnalysis(
+  symbol: string,
+  opts: DividendAnalysisQuery = {},
+): Promise<components["schemas"]["DividendResearchAnalysisPage"]> {
+  const q = new URLSearchParams()
+  if (opts.kind) q.set("kind", opts.kind)
+  if (opts.cursor) q.set("cursor", opts.cursor)
+  if (opts.limit != null) q.set("limit", String(opts.limit))
+  const qs = q.toString()
+  return http.get<components["schemas"]["DividendResearchAnalysisPage"]>(
+    `/api/instruments/${symbol}/dividend-research/analysis${qs ? `?${qs}` : ""}`,
+  )
+}
+
+export async function calculateDividendValuation(
+  symbol: string,
+  body: components["schemas"]["DividendValuationRequest"],
+): Promise<components["schemas"]["DividendValuationResult"]> {
+  return http.post<components["schemas"]["DividendValuationResult"]>(
+    `/api/instruments/${symbol}/dividend-research/valuation`,
+    body,
+  )
+}
+
 export async function getInstrumentCalendar(symbol: string): Promise<components["schemas"]["CalendarData"]> {
   return http.get<components["schemas"]["CalendarData"]>(`/api/instruments/${symbol}/calendar`)
 }
