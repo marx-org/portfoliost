@@ -29,10 +29,12 @@ describe("DividendValuationTab", () => {
     expect(w.find('[data-testid="dividend-quality-score"]').exists()).toBe(true)
   })
 
-  it("opens the DCF/DDM workbench from this tab (no third submenu)", async () => {
+  it("opens the quick DCF/DDM dialog and the full workbench from this tab", async () => {
     const w = await mountWith({ currentPrice: 100, currency: "USD", timestamp: 1 })
-    const trigger = w.findAll("button").find((b) => b.text() === "Valuation workbench")!
-    await trigger.trigger("click")
+    await w.findAll("button").find((b) => b.text() === "Quick scenario")!.trigger("click")
     expect(w.find('[role="dialog"]').exists()).toBe(true)
+    // The full workbench is a view toggle within the same tab, not a submenu.
+    await w.findAll("button").find((b) => b.text() === "Valuation workbench")!.trigger("click")
+    expect(w.find('[data-testid="valuation-workbench"]').exists()).toBe(true)
   })
 })
