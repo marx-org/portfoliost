@@ -18,9 +18,9 @@ const RouterLinkStub = defineComponent({
   },
 })
 
-function mountCal(props: Partial<{ data: CalendarData | null; loading: boolean; error: string | null }>) {
+function mountCal(props: Partial<{ data: CalendarData | null; loading: boolean; error: string | null; initialView: "current" | "busiest-payouts" }>) {
   return mount(PortfolioCalendar, {
-    props: { data: null, loading: false, error: null, ...props } as { data: CalendarData | null; loading: boolean; error: string | null },
+    props: { data: null, loading: false, error: null, ...props } as { data: CalendarData | null; loading: boolean; error: string | null; initialView?: "current" | "busiest-payouts" },
     global: { components: { RouterLink: RouterLinkStub } },
   })
 }
@@ -53,5 +53,26 @@ describe("PortfolioCalendar — shared component §213", () => {
     const wrapper = mountCal({ error: "nope" })
     await wrapper.find("[data-testid='pf-cal-retry']").trigger("click")
     expect(wrapper.emitted("retry")).toHaveLength(1)
+  })
+
+  it("opens on the busiest payout month when initial-view=busiest-payouts", () => {
+    // Current month (Sep 2026) has an ex-div only; Dec 2026 has two payments.
+    const wrapper = mountCal({
+      initialView: "busiest-payouts",
+      data: {
+        holdings: [
+          { symbol: "AAA", currency: "USD", exDividend: [{ date: "2026-09-10", amount: 1 }] },
+          { symbol: "BBB", currency: "USD", dividend: [{ date: "2026-12-10", amount: 1 }, { date: "2026-12-20", amount: 1 }] },
+        ],
+      },
+    } as never)
+    expect(wrapper.find("[data-testid='pf-cal-month']").text()).toContain("December 2026")
+  })
+
+  it("stays on the current month with the default initial-view", () => {
+    const wrapper = mountCal({
+      data: { holdings: [{ symbol: "BBB", currency: "USD", dividend: [{ date: "2026-12-10", amount: 1 }] }] },
+    } as never)
+    expect(wrapper.find("[data-testid='pf-cal-month']").text()).toContain("September 2026")
   })
 })

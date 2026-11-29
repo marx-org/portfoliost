@@ -126,14 +126,14 @@ describe("PortfolioCalendarTab — §54.3 month grid", () => {
   it("renders chips on the right days in the instrument currency, linking to research", async () => {
     const wrapper = await mountTab(holdingsFixture())
     await wrapper.find("[data-testid='pf-cal-next-month']").trigger("click") // October 2026
-    expect(wrapper.text()).toContain("AAPL Ex-Div: $0.26")
+    expect(wrapper.text()).toContain("AAPL Ex-date: $0.26")
     const link = wrapper
       .findAllComponents(RouterLinkStub)
-      .find((c) => c.text().includes("AAPL Ex-Div"))
+      .find((c) => c.text().includes("AAPL Ex-date"))
     expect(link?.vm.$props.to).toEqual({ name: "research-overview", params: { symbol: "AAPL" } })
     // November: AAPL earnings chip (no amount on earnings)
     await wrapper.find("[data-testid='pf-cal-next-month']").trigger("click")
-    expect(wrapper.text()).toContain("AAPL Earnings")
+    expect(wrapper.text()).toContain("AAPL Meeting")
   })
 
   it("caps chips at 3 per day with a '+N more' hint", async () => {
@@ -147,29 +147,29 @@ describe("PortfolioCalendarTab — §54.3 month grid", () => {
   it("the filter hides other event types", async () => {
     const wrapper = await mountTab(holdingsFixture())
     await wrapper.find("[data-testid='pf-cal-next-month']").trigger("click") // October 2026
-    expect(wrapper.text()).toContain("AAPL Ex-Div: $0.26")
+    expect(wrapper.text()).toContain("AAPL Ex-date: $0.26")
 
     await wrapper.find("[data-testid='pf-cal-filter']").setValue("earnings")
-    expect(wrapper.text()).not.toContain("AAPL Ex-Div")
+    expect(wrapper.text()).not.toContain("AAPL Ex-date")
     expect(wrapper.text()).toContain("No events in this month.")
 
     await wrapper.find("[data-testid='pf-cal-filter']").setValue("exDividend")
-    expect(wrapper.text()).toContain("AAPL Ex-Div: $0.26")
+    expect(wrapper.text()).toContain("AAPL Ex-date: $0.26")
 
     await wrapper.find("[data-testid='pf-cal-filter']").setValue("dividend")
-    expect(wrapper.text()).not.toContain("AAPL Ex-Div")
-    expect(wrapper.text()).toContain("MSFT Div: $3.32")
+    expect(wrapper.text()).not.toContain("AAPL Ex-date")
+    expect(wrapper.text()).toContain("MSFT Payment: $3.32")
   })
 
   it("derives holdings from the flat upcoming/past shape (mock compat), omitting amounts", async () => {
     const wrapper = await mountTab(flatFixture())
     await wrapper.find("[data-testid='pf-cal-next-month']").trigger("click") // October 2026
-    expect(wrapper.text()).toContain("AAPL Ex-Div")
-    expect(wrapper.text()).not.toContain("AAPL Ex-Div: $0.26")
+    expect(wrapper.text()).toContain("AAPL Ex-date")
+    expect(wrapper.text()).not.toContain("AAPL Ex-date: $0.26")
     // past event from August
     await wrapper.find("[data-testid='pf-cal-prev-month']").trigger("click")
     await wrapper.find("[data-testid='pf-cal-prev-month']").trigger("click")
-    expect(wrapper.text()).toContain("MSFT Earnings")
+    expect(wrapper.text()).toContain("MSFT Meeting")
   })
 
   it("renders no macro-economic events or holidays", async () => {
