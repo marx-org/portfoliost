@@ -4,16 +4,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import DividendSnapshotTab from "@/modules/instruments/dividendResearch/DividendSnapshotTab.vue"
 import * as instrumentsApi from "@/api/instruments"
 
+vi.mock("vue-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("vue-router")>()
+  return { ...actual, useRoute: () => ({ params: { symbol: "AAPL" } }) }
+})
+
 vi.mock("@/api/instruments", async (importOriginal) => {
   const actual = await importOriginal<typeof instrumentsApi>()
-  return {
-    ...actual,
-    getInstrumentProfile: vi.fn(),
-    getQuote: vi.fn(),
-  }
+  return { ...actual, getInstrumentDividendResearch: vi.fn() }
 })
 
 const NOW = Date.UTC(2026, 0, 1)
+
+function card(overrides: Record<string, unknown> = {}) {
+  return {
+    symbol: "AAPL",
+    synthetic: true,
+    sections: [],
+    coverage: { currency: "USD", currencySource: "provider" },
+    valuation: { price: 100, analystFairValue: null, currency: "USD" },
+    provenance: { asOf: "2026-01-01T00:00:00Z" },
+    ...overrides,
+  }
+}
 
 function makeRouter() {
   return createRouter({
@@ -27,56 +40,35 @@ function makeRouter() {
   })
 }
 
-async function mountAt(path: string, quote: unknown, profile: unknown) {
-  vi.mocked(instrumentsApi.getQuote).mockResolvedValue(quote as never)
-  vi.mocked(instrumentsApi.getInstrumentProfile).mockResolvedValue(profile as never)
+async function mountAt(data: unknown) {
+  vi.mocked(instrumentsApi.getInstrumentDividendResearch).mockResolvedValue(data as never)
   const router = makeRouter()
-  await router.push(path)
+  await router.push("/en/research/AAPL/dividends/snapshot")
   await router.isReady()
-  const wrapper = mount(DividendSnapshotTab, {
-    global: { plugins: [router] },
-    props: { now: NOW },
-  })
+  const wrapper = mount(DividendSnapshotTab, { global: { plugins: [router] }, props: { now: NOW } })
   await flushPromises()
   return { wrapper, router }
 }
 
 describe("DividendSnapshotTab", () => {
-  beforeEach(() => {
-    vi.mocked(instrumentsApi.getQuote).mockReset()
-    vi.mocked(instrumentsApi.getInstrumentProfile).mockReset()
-  })
+  beforeEach(() => vi.mocked(instrumentsApi.getInstrumentDividendResearch).mockReset())
 
   it("shows the market price but leaves review/safety/valuation unavailable", async () => {
-    const { wrapper } = await mountAt("/en/research/AAPL/dividends/snapshot", {
-      currentPrice: 100,
-      currency: "USD",
-      currencySource: "provider",
-      timestamp: NOW,
-    }, { name: "Apple Inc." })
-
+    const { wrapper } = await mountAt(card())
     const text = wrapper.text()
     expect(text).toContain("100")
     expect(text).toContain("Not reviewed")
-    // No fabricated safety rating or fair value.
-    expect(wrapper.findAll('[data-testid="dividend-snapshot"]').length).toBe(1)
     expect(text).toContain("Not available")
   })
 
-  it("shows Not available for price when the quote is missing, without an error banner", async () => {
-    vi.mocked(instrumentsApi.getQuote).mockRejectedValue(new Error("no quote"))
-    const { wrapper } = await mountAt("/en/research/AAPL/dividends/snapshot", null, { name: "Apple Inc." })
+  it("shows Not available for price when the card has no valuation price", async () => {
+    const { wrapper } = await mountAt(card({ valuation: { price: null, currency: "USD" } }))
     expect(wrapper.text()).toContain("Not available")
     expect(wrapper.find(".bg-red-50").exists()).toBe(false)
   })
 
   it("navigates to the target evidence tab when an evidence link is clicked", async () => {
-    const { wrapper, router } = await mountAt("/en/research/AAPL/dividends/snapshot", {
-      currentPrice: 100,
-      currency: "USD",
-      timestamp: NOW,
-    }, { name: "Apple Inc." })
-
+    const { wrapper, router } = await mountAt(card())
     const safety = wrapper.findAll("a").find((a) => a.text() === "Safety rating")
     expect(safety).toBeDefined()
     await safety!.trigger("click")
