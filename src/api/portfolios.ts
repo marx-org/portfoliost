@@ -249,6 +249,88 @@ export async function getPortfolioCalendar(id: string): Promise<PortfolioCalenda
   return http.get<PortfolioCalendar>(`/api/portfolios/${id}/calendar`)
 }
 
+type CalendarEarnings = NonNullable<components["schemas"]["CalendarHolding"]["earnings"]>
+type CalendarExDividend = NonNullable<components["schemas"]["CalendarHolding"]["exDividend"]>
+type CalendarDividend = NonNullable<components["schemas"]["CalendarHolding"]["dividend"]>
+
+/** Merge a list of event rows into one, de-duplicated by `date` (first wins). */
+function mergeByDate<T extends { date: string }>(lists: Array<T[] | undefined>): T[] {
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const list of lists) {
+    for (const item of list ?? []) {
+      if (seen.has(item.date)) continue
+      seen.add(item.date)
+      out.push(item)
+    }
+  }
+  return out
+}
+
+/**
+ * §213 — the consolidated (all-portfolios) calendar.
+ *
+ * There is no all-portfolios calendar endpoint; the per-portfolio one already
+ * fans out to instruments per symbol server-side, so the client fetches each
+ * portfolio's calendar and merges them here. A symbol held in two portfolios
+ * yields one chip per event, not two: holdings are merged by symbol and each
+ * event list is de-duplicated by date. `Promise.allSettled` means one failing
+ * portfolio degrades the aggregate instead of failing the whole view.
+ */
+export async function getConsolidatedCalendar(): Promise<PortfolioCalendar> {
+  const portfolios = await getPortfolios()
+  const results = await Promise.allSettled(
+    portfolios.map((p) => getPortfolioCalendar(p.id)),
+  )
+  const calendars = results
+    .filter((r): r is PromiseFulfilledResult<PortfolioCalendar> => r.status === "fulfilled")
+    .map((r) => r.value)
+
+  // Holdings shape (real backend): merge by symbol, de-dup each event list.
+  const bySymbol = new Map<string, components["schemas"]["CalendarHolding"]>()
+  for (const cal of calendars) {
+    for (const h of cal.holdings ?? []) {
+      const existing = bySymbol.get(h.symbol)
+      if (!existing) {
+        bySymbol.set(h.symbol, {
+          ...h,
+          earnings: h.earnings ? [...h.earnings] : undefined,
+          exDividend: h.exDividend ? [...h.exDividend] : undefined,
+          dividend: h.dividend ? [...h.dividend] : undefined,
+        })
+        continue
+      }
+      existing.earnings = mergeByDate<CalendarEarnings[number]>([existing.earnings, h.earnings])
+      existing.exDividend = mergeByDate<CalendarExDividend[number]>([existing.exDividend, h.exDividend])
+      existing.dividend = mergeByDate<CalendarDividend[number]>([existing.dividend, h.dividend])
+      if (!existing.currency && h.currency) existing.currency = h.currency
+      if (!existing.companyName && h.companyName) existing.companyName = h.companyName
+    }
+  }
+  if (bySymbol.size > 0) {
+    return { holdings: [...bySymbol.values()] }
+  }
+
+  // Flat shape (mock compat): concatenate and de-dup by symbol+type+date.
+  const flatKey = (e: { symbol?: string; type: string; date: string }) => `${e.symbol ?? ""}|${e.type}|${e.date}`
+  const mergeFlat = (lists: Array<Array<{ symbol?: string; type: string; date: string; companyName?: string; title?: string; amount?: number | null; quarter?: number | null }> | undefined>) => {
+    const seen = new Set<string>()
+    const out: Array<{ symbol?: string; type: string; date: string; companyName?: string; title?: string; amount?: number | null; quarter?: number | null }> = []
+    for (const list of lists) {
+      for (const e of list ?? []) {
+        const k = flatKey(e)
+        if (seen.has(k)) continue
+        seen.add(k)
+        out.push(e)
+      }
+    }
+    return out
+  }
+  const upcoming = mergeFlat(calendars.map((c) => c.upcoming))
+  const past = mergeFlat(calendars.map((c) => c.past))
+  return { upcoming, past }
+}
+
 export async function getPortfolioNews(id: string): Promise<PortfolioNews> {
   return http.get<PortfolioNews>(`/api/portfolios/${id}/news`)
 }

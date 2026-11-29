@@ -466,6 +466,8 @@
     "showAll": "Show all {count}",
     "loadConsolidatedError": "Failed to load consolidated holdings",
     "consolidatedDescription": "Open positions across your investment portfolios, with closed history available.",
+    "consolidatedCalendar": "Calendar",
+    "consolidatedCalendarDescription": "Earnings, ex-dividend and dividend events across all your portfolios in one calendar.",
     "refreshing": "Refreshing…",
     "loadingHoldings": "Loading holdings...",
     "retry": "Retry",

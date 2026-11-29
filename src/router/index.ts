@@ -67,6 +67,13 @@ const router = createRouter({
           component: () => import("@/modules/portfolios/ConsolidatedHoldingsView.vue"),
         },
         {
+          // §213 — the consolidated (all-portfolios) calendar. Aggregates every
+          // portfolio's events into one month grid; no `:id` because it spans all.
+          path: "investments/calendar",
+          name: "investments-calendar",
+          component: () => import("@/modules/portfolios/ConsolidatedCalendarView.vue"),
+        },
+        {
           // §83.6 — the cumulative (all-portfolios) Performance tab. A tab on the
           // investments strip rather than a `/portfolios/:id` route, because it
           // aggregates over every portfolio and therefore has no `:id`.
