@@ -2,6 +2,7 @@ import { spawn } from "node:child_process"
 import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DEMO_FX_DAYS, DEMO_RATES } from "../lib/demo-fx.js"
+import { runDividendResearchChecksAuthed } from "./dividend-research.mjs"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const PORT = Number(process.env.TEST_PORT || 4099)
@@ -1273,6 +1274,9 @@ async function main() {
     chartCategoryOk.status === 200 && chartCategoryOk.json.category === "very_high_growth",
     `got ${chartCategoryOk.status} ${JSON.stringify(chartCategoryOk.json || {}).slice(0, 120)}`,
   )
+
+  // ── §294 dividend research (virtual data) ───────────────────
+  await runDividendResearchChecksAuthed({ request, check, isObj, token })
 
   // ── 404 + errors ────────────────────────────────────────────
   const nope = await request("/does/not/exist", { token })

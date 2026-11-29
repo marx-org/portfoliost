@@ -6,6 +6,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const DATA = join(ROOT, "shared", "data")
 const RAW = join(DATA, "raw")
 const RESEARCH = join(DATA, "research")
+const DIVIDEND_RESEARCH = join(DATA, "dividend-research")
 
 const cache = new Map()
 
@@ -41,6 +42,21 @@ export function researchSymbols() {
   return readdirSync(RESEARCH)
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""))
+}
+
+/**
+ * §294 — dividend-research fixtures are keyed by the FULL listing (venue kept),
+ * not the venue-stripped symbol: `AAPL.US` and `AAPL` are different listings.
+ */
+export function loadDividendResearch(symbol) {
+  const key = String(symbol).toUpperCase()
+  const rel = join("dividend-research", `${key}.json`)
+  if (cache.has(rel)) return cache.get(rel)
+  const abs = join(DIVIDEND_RESEARCH, `${key}.json`)
+  if (fileNotExists(abs)) return null
+  const data = JSON.parse(readFileSync(abs, "utf8"))
+  cache.set(rel, data)
+  return data
 }
 
 export function loadUniverse() {
