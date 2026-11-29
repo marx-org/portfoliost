@@ -62,8 +62,8 @@ const chartOptions = computed(() => withSharedChart({
   },
 }))
 const chartSeries = computed(() => [
-  { name: "Income", type: "bar", data: rows.value.map((p) => p.total ?? 0) },
-  { name: "YoY %", type: "line", data: rows.value.map((p) => p.yoyChangePercent ?? null) },
+  { name: t("chartTable.seriesIncome"), type: "bar", data: rows.value.map((p) => p.total ?? 0) },
+  { name: t("chartTable.seriesYoYPercent"), type: "line", data: rows.value.map((p) => p.yoyChangePercent ?? null) },
 ])
 </script>
 
@@ -78,7 +78,7 @@ const chartSeries = computed(() => [
       <table class="w-full text-sm">
         <thead>
           <tr class="text-left text-muted">
-            <th class="py-1">Year</th><th>Dividends</th><th>Interest</th><th>Options</th><th>Total</th><th>Prior</th><th>YoY</th>
+            <th class="py-1">{{ t("chartTable.colYear") }}</th><th>{{ t("chartTable.colDividends") }}</th><th>{{ t("chartTable.colInterest") }}</th><th>{{ t("chartTable.colOptions") }}</th><th>{{ t("chartTable.colTotal") }}</th><th>{{ t("chartTable.colPrior") }}</th><th>YoY</th>
           </tr>
         </thead>
         <tbody>

@@ -87,24 +87,24 @@ const chartOptions = computed(() => withSharedChart({
 }))
 const chartSeries = computed(() => {
   const out: { name: string; type: string; data: number[] }[] = [
-    { name: "Dividends + interest", type: "bar", data: divInt.value },
-    { name: "Options", type: "bar", data: options.value },
+    { name: t("chartTable.seriesDividendsInterest"), type: "bar", data: divInt.value },
+    { name: t("chartTable.seriesOptions"), type: "bar", data: options.value },
   ]
-  if (trendLine.value.length) out.push({ name: "Trend (div+int)", type: "line", data: trendLine.value })
+  if (trendLine.value.length) out.push({ name: t("chartTable.seriesTrend"), type: "line", data: trendLine.value })
   return out
 })
 </script>
 
 <template>
   <div class="space-y-3" data-testid="monthly-income-chart">
-    <p v-if="loading" class="text-sm text-muted">Loading…</p>
-    <p v-else-if="error" class="text-sm text-danger">Failed to load income data.</p>
+    <p v-if="loading" class="text-sm text-muted">{{ t("chartTable.loading") }}</p>
+    <p v-else-if="error" class="text-sm text-danger">{{ t("chartTable.loadIncomeError") }}</p>
     <template v-else>
       <apexchart v-if="points.length" type="line" :options="chartOptions" :series="chartSeries" :height="340" />
       <p v-else class="text-sm text-muted">{{ t("charts.noIncomeData") }}</p>
       <CollapsibleSection v-if="points.length" :title="t('charts.monthlyIncome')" testid="monthly-income-chart-table">
         <table class="w-full text-sm">
-          <thead><tr class="text-left text-muted"><th class="py-1">Month</th><th>Dividends</th><th>Interest</th><th>Options</th><th>Total</th><th>Partial</th></tr></thead>
+          <thead><tr class="text-left text-muted"><th class="py-1">{{ t("chartTable.colMonth") }}</th><th>{{ t("chartTable.colDividends") }}</th><th>{{ t("chartTable.colInterest") }}</th><th>{{ t("chartTable.colOptions") }}</th><th>{{ t("chartTable.colTotal") }}</th><th>{{ t("chartTable.partial") }}</th></tr></thead>
           <tbody>
             <tr v-for="p in points" :key="p.period" class="border-t border-border">
               <td class="py-1">{{ p.period }}</td><td>{{ p.dividends }}</td><td>{{ p.interest }}</td><td>{{ p.options }}</td><td>{{ p.total }}</td><td>{{ p.partial ? "yes" : "" }}</td>

@@ -52,7 +52,7 @@ const chartSeries = computed(() => {
   }))
   if (total.value) {
     lines.push({
-      name: "Total",
+      name: t("chartTable.seriesTotal"),
       data: total.value.points.map((p) => ({ x: new Date(p.date).getTime(), y: p.balance })),
     })
   }
@@ -75,8 +75,8 @@ function latest(s: CashSeries): Point | undefined {
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Account</th>
-              <th class="px-5 py-2.5 text-right font-medium">Latest balance</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colAccount") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colLatestBalance") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -91,6 +91,6 @@ function latest(s: CashSeries): Point | undefined {
         </p>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No cash history for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartTable.noCashHistory") }}</p>
   </div>
 </template>

@@ -55,9 +55,9 @@ const chartOptions = computed(() => withSharedChart({
 }))
 
 const chartSeries = computed(() => [
-  { name: "Contributions", type: "bar", data: rows.value.map((p) => p.contributions ?? 0) },
-  { name: "Withdrawals", type: "bar", data: rows.value.map((p) => -(p.withdrawals ?? 0)) },
-  { name: "Net", type: "line", data: rows.value.map((p) => p.net) },
+  { name: t("chartTable.seriesContributions"), type: "bar", data: rows.value.map((p) => p.contributions ?? 0) },
+  { name: t("chartTable.seriesWithdrawals"), type: "bar", data: rows.value.map((p) => -(p.withdrawals ?? 0)) },
+  { name: t("chartTable.seriesNet"), type: "line", data: rows.value.map((p) => p.net) },
 ])
 </script>
 
@@ -65,31 +65,31 @@ const chartSeries = computed(() => [
   <div class="space-y-3" :data-testid="testid">
     <template v-if="rows.length">
       <p v-if="hasPartial" class="text-xs text-muted" :data-testid="`${testid}-partial`">
-        {{ currentYear }} is year-to-date; its total is not a full-year figure.
+        {{ t("chartTable.annualPartial", { year: currentYear }) }}
       </p>
       <p v-if="hasUnknown" class="text-xs text-amber-700" :data-testid="`${testid}-unknown`">
-        Some source amounts could not be converted into {{ currency }}; the affected totals are incomplete.
+        {{ t("chartTable.annualUnknown", { ccy: currency }) }}
       </p>
       <div class="card p-6">
-        <h2 class="sr-only">Annual External Contributions</h2>
+        <h2 class="sr-only">{{ t("charts.annualExternalContributions") }}</h2>
         <apexchart type="bar" :options="chartOptions" :series="chartSeries" :height="340" />
       </div>
       <CollapsibleSection :title="t('charts.annualExternalContributions')" :testid="`${testid}-table`">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Year</th>
-              <th class="px-5 py-2.5 text-right font-medium">Contributions</th>
-              <th class="px-5 py-2.5 text-right font-medium">Withdrawals</th>
-              <th class="px-5 py-2.5 text-right font-medium">Net</th>
-              <th class="px-5 py-2.5 text-right font-medium">Transfers</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colYear") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.seriesContributions") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.seriesWithdrawals") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.seriesNet") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colTransfers") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
             <tr v-for="p in rows" :key="p.year" class="hover:bg-surface-2 dark:hover:bg-slate-800/50">
               <td class="px-5 py-3">
                 {{ p.year }}
-                <span v-if="p.year === currentYear" class="ml-1 text-xs text-muted">YTD</span>
+                <span v-if="p.year === currentYear" class="ml-1 text-xs text-muted">{{ t("chartTable.ytd") }}</span>
               </td>
               <td class="px-5 py-3 text-right tabular-nums">{{ formatCurrency(p.contributions ?? 0, currency) }}</td>
               <td class="px-5 py-3 text-right tabular-nums">{{ formatCurrency(p.withdrawals ?? 0, currency) }}</td>
@@ -103,6 +103,6 @@ const chartSeries = computed(() => [
         </p>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No annual external contributions for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartTable.noAnnualContributions") }}</p>
   </div>
 </template>

@@ -56,7 +56,7 @@ const chartSeries = computed(() => [
       Annual-equivalent received income per {{ per }} (the year's total ÷ {{ divisor }}). Not a forecast.
     </p>
     <p v-if="hasPartial" class="text-xs text-muted" data-testid="annual-average-partial">
-      The current year is year-to-date, not a projected full year.
+      {{ t("chartTable.annualAverageYtd") }}
     </p>
     <apexchart v-if="rows.length" type="bar" :options="chartOptions" :series="chartSeries" :height="300" />
     <p v-else class="text-sm text-muted">{{ t("charts.noIncomeData") }}</p>
@@ -64,7 +64,7 @@ const chartSeries = computed(() => [
       <table class="w-full text-sm">
         <thead>
           <tr class="text-left text-muted">
-            <th class="py-1">Year</th><th>Basis</th><th>Divisor</th><th>Per {{ per }}</th>
+            <th class="py-1">{{ t("chartTable.colYear") }}</th><th>{{ t("chartTable.colBasis") }}</th><th>{{ t("chartTable.colDivisor") }}</th><th>Per {{ per }}</th>
           </tr>
         </thead>
         <tbody>

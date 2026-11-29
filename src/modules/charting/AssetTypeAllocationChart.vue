@@ -73,9 +73,9 @@ const donutSeries = computed(() => rows.value.map((s) => s.value))
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Asset type</th>
-              <th class="px-5 py-2.5 text-right font-medium">Value</th>
-              <th class="px-5 py-2.5 text-right font-medium">Weight</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colAssetType") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colValue") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colWeight") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -87,7 +87,7 @@ const donutSeries = computed(() => rows.value.map((s) => s.value))
           </tbody>
         </table>
         <p class="px-5 py-2 text-xs text-muted">
-          Position asset types only — cash is a ledger balance, not a position.
+          {{ t("chartTable.assetTypeNote") }}
         </p>
       </CollapsibleSection>
     </template>

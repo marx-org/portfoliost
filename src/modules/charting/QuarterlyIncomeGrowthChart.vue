@@ -76,7 +76,7 @@ const chartOptions = computed(() => withSharedChart({
   },
 }))
 const chartSeries = computed(() => [
-  { name: "YoY %", data: rows.value.map((r) => r.yoyChangePercent ?? null) },
+  { name: t("chartTable.seriesYoYPercent"), data: rows.value.map((r) => r.yoyChangePercent ?? null) },
 ])
 </script>
 
@@ -91,16 +91,16 @@ const chartSeries = computed(() => [
         <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
       </div>
       <p class="text-xs text-muted" :data-testid="`${testid}-partial`">
-        The current quarter is year-to-date and is compared with the prior full quarter, not a final YoY.
+        {{ t("chartTable.quarterlyGrowthYtd") }}
       </p>
       <CollapsibleSection :title="t('charts.quarterlyIncomeGrowth')" :testid="`${testid}-table`">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Quarter</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colQuarter") }}</th>
               <th class="px-5 py-2.5 text-right font-medium">{{ selectedYear }}</th>
               <th class="px-5 py-2.5 text-right font-medium">{{ selectedYear - 1 }}</th>
-              <th class="px-5 py-2.5 text-right font-medium">Change</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colChange") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -118,6 +118,6 @@ const chartSeries = computed(() => [
         </table>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No year-over-year quarterly income for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartTable.noQuarterlyGrowth") }}</p>
   </div>
 </template>

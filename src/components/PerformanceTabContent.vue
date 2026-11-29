@@ -886,7 +886,7 @@ const { t } = useI18n()
       </div>
 
       <div class="mt-6 flex justify-end gap-2">
-        <button type="button" class="btn-ghost" @click="closeCustomize">Cancel</button>
+        <button type="button" class="btn-ghost" @click="closeCustomize">{{ t("perfTab.cancel") }}</button>
         <button type="button" class="btn-primary" @click="applyCustomize">{{ t("perfTab.apply") }}</button>
       </div>
     </div>

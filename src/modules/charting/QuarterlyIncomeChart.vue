@@ -83,11 +83,11 @@ const partialLabel = computed(() => {
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Quarter</th>
-              <th class="px-5 py-2.5 text-right font-medium">Dividends</th>
-              <th class="px-5 py-2.5 text-right font-medium">Interest</th>
-              <th class="px-5 py-2.5 text-right font-medium">Options</th>
-              <th class="px-5 py-2.5 text-right font-medium">Total</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colQuarter") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colDividends") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colInterest") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colOptions") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colTotal") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -104,6 +104,6 @@ const partialLabel = computed(() => {
         </table>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No quarterly income for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartTable.noQuarterlyIncome") }}</p>
   </div>
 </template>

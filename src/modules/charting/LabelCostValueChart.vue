@@ -65,8 +65,8 @@ const chartOptions = computed(() => withSharedChart({
   legend: { position: "bottom" as const },
 }))
 const chartSeries = computed(() => [
-  { name: "Cost basis", data: groups.value.map((r) => r.costBasis ?? 0) },
-  { name: "Market value", data: groups.value.map((r) => r.value ?? 0) },
+  { name: t("chartTable.seriesCostBasis"), data: groups.value.map((r) => r.costBasis ?? 0) },
+  { name: t("chartTable.seriesMarketValue"), data: groups.value.map((r) => r.value ?? 0) },
 ])
 </script>
 
@@ -81,9 +81,9 @@ const chartSeries = computed(() => [
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Label</th>
-              <th class="px-5 py-2.5 text-right font-medium">Cost basis</th>
-              <th class="px-5 py-2.5 text-right font-medium">Market value</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colLabel") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colCostBasis") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colMarketValue") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -95,7 +95,7 @@ const chartSeries = computed(() => [
           </tbody>
         </table>
         <p class="px-5 py-2 text-xs text-muted">
-          Labels may overlap, so each row is an independent group and the rows are not a portfolio total.
+          {{ t("chartTable.labelOverlapNote") }}
         </p>
       </CollapsibleSection>
     </template>

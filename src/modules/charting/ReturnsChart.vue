@@ -91,7 +91,7 @@ function percentAxis(v: number): string {
           data-testid="charting-quarterly-returns-mode-net-gain"
           @click="mode = 'net_gain_change'"
         >
-          Net-gain change
+          {{ t("chartTable.colNetGainChange") }}
         </button>
       </div>
       <div class="card p-6" :data-testid="`${testid}-chart`">
@@ -99,17 +99,17 @@ function percentAxis(v: number): string {
         <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
       </div>
       <p class="text-xs text-muted" data-testid="`${testid}-partial`">
-        The current quarter is year-to-date. Undefined (zero/unknown denominator) is shown as —, never 0%.
+        {{ t("chartTable.returnsYtd") }}
       </p>
       <CollapsibleSection :title="t('charts.quarterlyReturns')" :testid="`${testid}-table`">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted dark:border-slate-800 dark:text-muted">
-              <th class="px-5 py-2.5 font-medium">Quarter</th>
-              <th class="px-5 py-2.5 text-right font-medium">Ending value</th>
-              <th class="px-5 py-2.5 text-right font-medium">Net contributions</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("chartTable.colQuarter") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colEndingValue") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colNetContributions") }}</th>
               <th class="px-5 py-2.5 text-right font-medium">TWR</th>
-              <th class="px-5 py-2.5 text-right font-medium">Net-gain change</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("chartTable.colNetGainChange") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -125,10 +125,10 @@ function percentAxis(v: number): string {
           </tbody>
         </table>
         <p class="px-5 py-2 text-xs text-muted">
-          TWR is flow-neutral; net-gain change is not volatility and uses cumulative external net contributions, not remaining cost basis.
+          {{ t("chartTable.returnsTwrNote") }}
         </p>
       </CollapsibleSection>
     </template>
-    <p v-else class="text-sm text-muted">No quarterly returns for this scope.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartTable.noQuarterlyReturns") }}</p>
   </div>
 </template>
