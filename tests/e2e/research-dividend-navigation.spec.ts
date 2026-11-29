@@ -101,3 +101,23 @@ test("snapshot evidence links open the target tab", async ({ page }) => {
   await page.getByRole("link", { name: "Safety rating" }).click()
   await expect(page).toHaveURL(/\/en\/research\/AAPL\/dividends\/financial-overview/)
 })
+
+test("financial overview shows six charts and honest unavailable key figures", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/financial-overview")
+  await expect(page.locator('[data-testid^="fin-chart-"]')).toHaveCount(6, { timeout: 15000 })
+  await expect(page.getByText("Key figures")).toBeVisible()
+  await expect(page.getByText("Not available").first()).toBeVisible()
+
+  // Data-table toggle is reachable and renders a table.
+  const revenue = page.locator('[data-testid="fin-chart-revenue"]')
+  await revenue.getByRole("button", { name: "Show table" }).click()
+  await expect(revenue.locator("table")).toBeVisible()
+})
+
+test("financial overview is usable on a mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/financial-overview")
+  await expect(page.locator('[data-testid="fin-chart-revenue"]')).toBeVisible({ timeout: 15000 })
+})
