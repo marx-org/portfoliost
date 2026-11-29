@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { useAuthStore } from "@/stores/auth"
 import { useThemeStore, type ThemePreference } from "@/stores/theme"
-import { researchSymbol } from "@/utils/research"
+import { researchSection, researchSymbol } from "@/utils/research"
 
 const { t } = useI18n()
 const router = useRouter()
@@ -65,6 +65,22 @@ const items = computed(() => [
     label: t("shell.nav.research"),
     to: { name: "research-overview", params: { symbol: researchSymbol("AAPL") } },
     icon: "search",
+    // §294 — Research is a group with two real children. General information
+    // keeps the existing tabs; Dividends opens the new stock card's snapshot.
+    children: [
+      {
+        label: t("shell.nav.researchGeneral"),
+        to: { name: "research-overview", params: { symbol: researchSymbol("AAPL") } },
+        icon: "document",
+        section: "general",
+      },
+      {
+        label: t("shell.nav.researchDividends"),
+        to: { name: "research-div-snapshot", params: { symbol: researchSymbol("AAPL") } },
+        icon: "list",
+        section: "dividends",
+      },
+    ],
   },
   {
     label: t("shell.nav.charting"),
@@ -96,6 +112,18 @@ function isActive(item: { to: unknown; label: string }): boolean {
     return (router.currentRoute.value.name as string | undefined)?.startsWith("research-") ?? false
   }
   return router.currentRoute.value.name === name
+}
+
+// §294 — the Research group is active on any research-* route; its two children
+// light up by subsection. `research-dividends` (general history) does not match
+// the `research-div-` prefix, so it stays under General information.
+function isResearchActive(): boolean {
+  return (router.currentRoute.value.name as string | undefined)?.startsWith("research-") ?? false
+}
+
+function childActive(child: { section: string }): boolean {
+  if (!isResearchActive()) return false
+  return researchSection(router.currentRoute.value.name as string | undefined) === child.section
 }
 
 const isAdminActive = computed(() => router.currentRoute.value.path.startsWith("/en/admin"))
@@ -183,9 +211,8 @@ function selectTheme(value: ThemePreference) {
 
       <!-- Main nav -->
       <nav :aria-label="t('shell.mainNavigation')" class="flex-1 space-y-1 overflow-y-auto px-2 py-3">
+        <template v-for="item in items" :key="item.label">
         <router-link
-          v-for="item in items"
-          :key="item.label"
           :to="item.to"
           class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors"
           :class="[
@@ -218,6 +245,42 @@ function selectTheme(value: ThemePreference) {
             <span v-if="item.sublabel" class="ml-1 text-xs font-normal text-muted">/ {{ item.sublabel }}</span>
           </span>
         </router-link>
+
+        <!-- §294 — Research subsection children, shown while Research is active -->
+        <div
+          v-if="item.children && isResearchActive()"
+          class="space-y-1"
+          :class="isCollapsed ? '' : 'ml-4 border-l border-border pl-2'"
+        >
+          <router-link
+            v-for="child in item.children"
+            :key="child.label"
+            :to="child.to"
+            class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors"
+            :class="[
+              childActive(child)
+                ? 'bg-accent-soft text-accent-text'
+                : 'text-muted hover:bg-surface-2 hover:text-text',
+              isCollapsed ? 'justify-center' : '',
+            ]"
+            :title="isCollapsed ? child.label : undefined"
+          >
+            <svg v-if="child.icon === 'document'" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <svg v-else class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="3.5" cy="6" r="1.5" />
+              <circle cx="3.5" cy="12" r="1.5" />
+              <circle cx="3.5" cy="18" r="1.5" />
+            </svg>
+            <span v-if="!isCollapsed" class="min-w-0 truncate">{{ child.label }}</span>
+          </router-link>
+        </div>
+        </template>
 
         <!-- Admin link -->
         <router-link

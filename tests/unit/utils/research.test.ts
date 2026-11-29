@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { RESEARCH_FALLBACK_PATH, researchBackTarget, researchRoute, researchSymbol } from "@/utils/research"
+import { RESEARCH_FALLBACK_PATH, researchBackTarget, researchRoute, researchSection, researchSymbol } from "@/utils/research"
 
 describe("researchSymbol", () => {
   it("uppercases the symbol", () => {
@@ -78,5 +78,25 @@ describe("researchBackTarget", () => {
     expect(researchBackTarget({ from: ["/en/investments"] })).toBe(RESEARCH_FALLBACK_PATH)
     expect(researchBackTarget({ from: 42 })).toBe(RESEARCH_FALLBACK_PATH)
     expect(researchBackTarget({ from: null })).toBe(RESEARCH_FALLBACK_PATH)
+  })
+})
+
+describe("researchSection", () => {
+  it("maps the new dividend-card routes to the dividends section", () => {
+    expect(researchSection("research-div-snapshot")).toBe("dividends")
+    expect(researchSection("research-div-valuation")).toBe("dividends")
+    expect(researchSection("research-div-all-analysis")).toBe("dividends")
+  })
+
+  it("keeps every general route — including the legacy dividend history — in general", () => {
+    expect(researchSection("research-overview")).toBe("general")
+    expect(researchSection("research-dividends")).toBe("general")
+    expect(researchSection("research-ir-transcript")).toBe("general")
+  })
+
+  it("treats an unknown/absent route name as general", () => {
+    expect(researchSection(undefined)).toBe("general")
+    expect(researchSection(null)).toBe("general")
+    expect(researchSection("accounts-balance")).toBe("general")
   })
 })

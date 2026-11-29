@@ -199,59 +199,98 @@ const router = createRouter({
           ],
         },
         {
+          // §294 — Research is a section with two subsections. `general` keeps
+          // every existing research tab (including the old dividend-history tab);
+          // `dividends` is the new tabbed stock card. The old flat paths
+          // (`/overview`, `/dividends`, …) are kept as redirects so bookmarks and
+          // deep links resolve to the same content under `general/`.
           path: "research/:symbol",
           component: () => import("@/modules/instruments/ResearchView.vue"),
-          redirect: (to) => ({ name: "research-overview", params: to.params }),
+          redirect: (to) => ({ name: "research-overview", params: to.params, query: to.query }),
           children: [
+            // ── General information (unchanged content) ──────────────────────
             {
-              path: "overview",
+              path: "general/overview",
               name: "research-overview",
               component: () => import("@/modules/instruments/ResearchOverview.vue"),
             },
             {
-              path: "news",
+              path: "general/news",
               name: "research-news",
               component: () => import("@/modules/instruments/ResearchNews.vue"),
             },
             {
-              path: "fundamentals",
+              path: "general/fundamentals",
               name: "research-fundamentals",
               component: () => import("@/modules/instruments/ResearchFundamentals.vue"),
             },
             {
-              path: "investor-relations",
+              path: "general/investor-relations",
               name: "research-ir",
               component: () => import("@/modules/instruments/ResearchInvestorRelations.vue"),
             },
             {
-              path: "investor-relations/:eventId",
+              path: "general/investor-relations/:eventId",
               name: "research-ir-transcript",
               component: () => import("@/modules/instruments/ResearchInvestorRelationsTranscript.vue"),
             },
             {
-              path: "ownership",
+              path: "general/ownership",
               name: "research-ownership",
               component: () => import("@/modules/instruments/ResearchOwnership.vue"),
             },
             {
-              path: "projections",
+              path: "general/projections",
               name: "research-projections",
               component: () => import("@/modules/instruments/ResearchProjections.vue"),
             },
             {
-              path: "compare",
+              path: "general/compare",
               name: "research-compare",
               component: () => import("@/modules/instruments/ResearchCompare.vue"),
             },
             {
-              path: "calendar",
+              path: "general/calendar",
               name: "research-calendar",
               component: () => import("@/modules/instruments/ResearchCalendar.vue"),
             },
             {
-              path: "dividends",
+              path: "general/dividends",
               name: "research-dividends",
               component: () => import("@/modules/instruments/ResearchDividends.vue"),
+            },
+
+            // ── Legacy flat paths → general subsection ───────────────────────
+            { path: "overview", redirect: (to) => ({ name: "research-overview", params: to.params, query: to.query }) },
+            { path: "news", redirect: (to) => ({ name: "research-news", params: to.params, query: to.query }) },
+            { path: "fundamentals", redirect: (to) => ({ name: "research-fundamentals", params: to.params, query: to.query }) },
+            { path: "investor-relations", redirect: (to) => ({ name: "research-ir", params: to.params, query: to.query }) },
+            { path: "investor-relations/:eventId", redirect: (to) => ({ name: "research-ir-transcript", params: to.params, query: to.query }) },
+            { path: "ownership", redirect: (to) => ({ name: "research-ownership", params: to.params, query: to.query }) },
+            { path: "projections", redirect: (to) => ({ name: "research-projections", params: to.params, query: to.query }) },
+            { path: "compare", redirect: (to) => ({ name: "research-compare", params: to.params, query: to.query }) },
+            { path: "calendar", redirect: (to) => ({ name: "research-calendar", params: to.params, query: to.query }) },
+
+            // ── Dividends (new tabbed stock card) ────────────────────────────
+            // Bare old `/dividends` must still lead to the general dividend
+            // history, not the new snapshot, so the parent redirects there and
+            // the new card lives one level deeper at `/dividends/snapshot`.
+            {
+              path: "dividends",
+              redirect: (to) => ({ name: "research-dividends", params: to.params, query: to.query }),
+              children: [
+                { path: "snapshot", name: "research-div-snapshot", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "what-changed", name: "research-div-what-changed", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "financial-overview", name: "research-div-financial-overview", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "company-profile", name: "research-div-company-profile", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "dividend-policy", name: "research-div-dividend-policy", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "recent-quarter", name: "research-div-recent-quarter", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "investment-thesis", name: "research-div-investment-thesis", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "risks", name: "research-div-risks", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "valuation", name: "research-div-valuation", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "conclusion", name: "research-div-conclusion", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "all-analysis", name: "research-div-all-analysis", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+              ],
             },
           ],
         },
