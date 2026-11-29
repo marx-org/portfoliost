@@ -8,7 +8,7 @@
  * Keeping the grid here — and only here — is the point: the per-portfolio tab
  * and the consolidated view must never drift into two copies of the same markup.
  */
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 import { formatAmount } from "@/utils/format"
@@ -19,6 +19,14 @@ const props = defineProps<{
   data: components["schemas"]["CalendarData"] | null
   loading: boolean
   error: string | null
+  /**
+   * Which month to open on once data arrives. "current" (default) keeps the
+   * per-portfolio tab on today's month. "busiest-payouts" jumps to the month
+   * with the most dividend *payments* — the consolidated view uses it so the
+   * user lands on the paydays, not a sparse current month where most holdings
+   * only show their ex-dividend date.
+   */
+  initialView?: "current" | "busiest-payouts"
 }>()
 
 const emit = defineEmits<{ (e: "retry"): void }>()
@@ -113,6 +121,45 @@ const chips = computed<Chip[]>(() => {
 
 const filteredChips = computed(() =>
   filter.value === "all" ? chips.value : chips.value.filter((c) => c.type === filter.value),
+)
+
+/**
+ * §213 — the consolidated view opens on the month carrying the most dividend
+ * *payments* (`type === "dividend"`), so the user lands on the paydays rather
+ * than a current month where most holdings only show an ex-dividend date. The
+ * per-portfolio tab leaves `initialView` at "current" and is unaffected.
+ */
+function busiestPayoutMonth(): { year: number; month: number } | null {
+  const counts = new Map<string, number>()
+  for (const c of chips.value) {
+    if (c.type !== "dividend") continue
+    const key = c.date.slice(0, 7) // YYYY-MM
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  let best: { year: number; month: number } | null = null
+  let bestCount = 0
+  for (const [key, count] of counts) {
+    if (count <= bestCount) continue
+    const [y, m] = key.split("-").map(Number)
+    best = { year: y, month: m - 1 }
+    bestCount = count
+  }
+  return best
+}
+
+let jumped = false
+watch(
+  () => props.data,
+  () => {
+    if (jumped || props.initialView !== "busiest-payouts" || !props.data) return
+    jumped = true
+    const target = busiestPayoutMonth()
+    if (target) {
+      viewYear.value = target.year
+      viewMonth.value = target.month
+    }
+  },
+  { immediate: true },
 )
 
 const cells = computed<DayCell[]>(() => {

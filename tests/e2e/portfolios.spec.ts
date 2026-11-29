@@ -585,7 +585,7 @@ test("portfolio calendar tab renders the month grid over holdings events", async
   }
   if (hasChip) {
     const chip = chips.first()
-    await expect(chip).toHaveText(/^[A-Z0-9.]+ (Earnings|Ex-Div|Div)(: .+)?$/)
+    await expect(chip).toHaveText(/^[A-Z0-9.]+ (Meeting|Ex-date|Payment)(: .+)?$/)
     await expect(chip).toHaveAttribute("href", /\/en\/research\/[^/]+\/overview/)
   } else {
     for (let i = 0; i < 5; i++) {

@@ -38,6 +38,6 @@ onMounted(load)
 
     <InvestmentsTabs />
 
-    <PortfolioCalendar :data="data" :loading="loading" :error="error" @retry="load" />
+    <PortfolioCalendar :data="data" :loading="loading" :error="error" initial-view="busiest-payouts" @retry="load" />
   </div>
 </template>
