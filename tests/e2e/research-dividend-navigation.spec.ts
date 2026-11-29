@@ -121,3 +121,22 @@ test("financial overview is usable on a mobile viewport", async ({ page }) => {
   await page.goto("/en/research/AAPL/dividends/financial-overview")
   await expect(page.locator('[data-testid="fin-chart-revenue"]')).toBeVisible({ timeout: 15000 })
 })
+
+test("company profile shows key facts and the issuer website", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/company-profile")
+  await expect(page.locator('[data-testid="key-facts-card"]')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole("link", { name: "Company website" })).toBeVisible({ timeout: 15000 })
+})
+
+test("dividend policy shows the history chart with a special-dividend toggle", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/dividend-policy")
+  const chart = page.locator('[data-testid="dividend-history-chart"]')
+  await expect(chart).toBeVisible({ timeout: 15000 })
+  await chart.getByRole("button", { name: "Show special dividends" }).click()
+  await expect(chart.getByRole("button", { name: "Hide special dividends" })).toBeVisible()
+  // The legacy General information dividend history is still reachable.
+  await page.goto("/en/research/AAPL/general/dividends")
+  await expect(page.getByText("Payment History")).toBeVisible({ timeout: 15000 })
+})
