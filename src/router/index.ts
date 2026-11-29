@@ -279,8 +279,8 @@ const router = createRouter({
               path: "dividends",
               redirect: (to) => ({ name: "research-dividends", params: to.params, query: to.query }),
               children: [
-                { path: "snapshot", name: "research-div-snapshot", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
-                { path: "what-changed", name: "research-div-what-changed", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
+                { path: "snapshot", name: "research-div-snapshot", component: () => import("@/modules/instruments/dividendResearch/DividendSnapshotTab.vue") },
+                { path: "what-changed", name: "research-div-what-changed", component: () => import("@/modules/instruments/dividendResearch/DividendChangesTab.vue") },
                 { path: "financial-overview", name: "research-div-financial-overview", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
                 { path: "company-profile", name: "research-div-company-profile", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
                 { path: "dividend-policy", name: "research-div-dividend-policy", component: () => import("@/modules/instruments/dividends/ResearchDividendSection.vue") },
