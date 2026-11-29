@@ -35,7 +35,7 @@ function expectSameBox(before: Box, after: Box, label: string) {
 
 test("price chart title shows the resolved currency (SNT.WA)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: /Price Chart/ })).toBeVisible({ timeout: 20000 })
   // §48.5 — the title currency is the selector, defaulted to the base currency.
@@ -44,7 +44,7 @@ test("price chart title shows the resolved currency (SNT.WA)", async ({ page }) 
 
 test("plot box is stable across transactions + comparison toggles (SNT.WA)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: "Price Chart" })).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".apexcharts-canvas").first()).toBeVisible({ timeout: 20000 })
@@ -72,7 +72,7 @@ test("plot box is stable across transactions + comparison toggles (SNT.WA)", asy
  */
 test("clicking a transaction marker opens that trade's details", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: "Price Chart" })).toBeVisible({ timeout: 20000 })
   await page.getByRole("checkbox", { name: "Transactions" }).check()
@@ -108,7 +108,7 @@ test("clicking a transaction marker opens that trade's details", async ({ page }
 
 test("price chart svg height matches the fixed 380px wrapper (AAPL)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/AAPL/overview")
+  await page.goto("/en/research/AAPL/general/overview")
 
   await expect(page.getByRole("heading", { name: /Price Chart/ })).toBeVisible({ timeout: 20000 })
   const card = page.getByRole("heading", { name: /Price Chart/ }).locator("xpath=ancestor::div[contains(@class,'card')][1]")

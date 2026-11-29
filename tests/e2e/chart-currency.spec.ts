@@ -22,7 +22,7 @@ async function priceChartYAxis(page: import("@playwright/test").Page): Promise<s
 
 test("price chart shows native currency + cross-currency note (SNT.WA vs SPY)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: "Price Chart" })).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".apexcharts-canvas").first()).toBeVisible({ timeout: 20000 })
@@ -44,7 +44,7 @@ test("price chart shows native currency + cross-currency note (SNT.WA vs SPY)", 
 
 test("§47.7: forced % normalization is flagged on the active Price mode (SNT.WA vs SPY)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: /Price Chart/ })).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".apexcharts-canvas").first()).toBeVisible({ timeout: 20000 })
@@ -62,7 +62,7 @@ test("§47.7: forced % normalization is flagged on the active Price mode (SNT.WA
 
 test("price chart keeps raw prices for same-currency benchmark (AAPL vs SPY)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/AAPL/overview")
+  await page.goto("/en/research/AAPL/general/overview")
 
   await expect(page.getByRole("heading", { name: "Price Chart" })).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".apexcharts-canvas").first()).toBeVisible({ timeout: 20000 })
@@ -86,7 +86,7 @@ test("price chart keeps raw prices for same-currency benchmark (AAPL vs SPY)", a
  */
 test("price chart keeps the rendered series when /history 502s (provider burst)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: "Price Chart" })).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".apexcharts-canvas").first()).toBeVisible({ timeout: 20000 })
@@ -153,7 +153,7 @@ test("§48.5/§72.17 — currency selector converts the series (SNT.WA PLN→USD
     await route.fulfill({ response: resp, body: body ? JSON.stringify(body) : "" })
   })
 
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   await expect(page.getByRole("heading", { name: /Price Chart/ })).toBeVisible({ timeout: 20000 })
   await expect(page.locator(".apexcharts-canvas").first()).toBeVisible({ timeout: 20000 })

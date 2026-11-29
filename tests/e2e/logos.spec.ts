@@ -12,7 +12,7 @@ const GATEWAY = process.env.PORTFOLIOST_GATEWAY_URL || "http://localhost:8080"
 
 test("research page requests a logo for the viewed symbol", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/AAPL.US/overview")
+  await page.goto("/en/research/AAPL.US/general/overview")
   const logo = page.locator('img[src*="/api/logos/AAPL"]').first()
   await expect(logo).toBeAttached()
 })

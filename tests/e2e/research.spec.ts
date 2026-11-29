@@ -75,7 +75,7 @@ test("price chart renders from price-bars before the full /history resolves (pla
     // park the history request (never fulfill it) to simulate a slow scrape
     route.abort().catch(() => {})
   })
-  await page.goto(`/en/research/AAPL/overview`)
+  await page.goto(`/en/research/AAPL/general/overview`)
 
   const chartCard = page.locator(".card", { hasText: "Price Chart" })
   await expect(chartCard.getByText("Price Chart")).toBeVisible({ timeout: 15000 })
@@ -322,7 +322,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("deep link with no origin falls back to the investments page", async ({ page }) => {
     await login(page)
-    await page.goto("/en/research/AAPL/overview")
+    await page.goto("/en/research/AAPL/general/overview")
     await expect(backLink(page)).toHaveAttribute("href", "/en/investments")
   })
 
@@ -427,7 +427,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
 async function openResearchFor(page: import("@playwright/test").Page, symbol: string) {
   await login(page)
-  await page.goto(`/en/research/${symbol}/overview`)
+  await page.goto(`/en/research/${symbol}/general/overview`)
   return page.locator("[data-testid='key-facts-card']")
 }
 
@@ -482,7 +482,7 @@ test("§86: a Catalyst corporate bond renders its own key facts", async ({ page 
 
 test("§78: a fund category renders its category code, not an upstream error @needs-backend", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/ING01W/overview")
+  await page.goto("/en/research/ING01W/general/overview")
 
   const card = page.locator("[data-testid='key-facts-card']")
   await expect(card).toBeVisible({ timeout: 20000 })

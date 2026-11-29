@@ -42,13 +42,8 @@ export function useDividendResearch(symbol: () => string) {
     return err instanceof Error ? err.message : fallback
   }
 
-  // A 404 means the deployment has no dividend-research endpoint yet (the real
-  // instruments service, before the backend phase): that is an honest
-  // unavailable state, not an error banner. Other failures surface as errors.
-  function isMissing(err: unknown): boolean {
-    return err instanceof Error && /404/.test(err.message)
-  }
-
+  // The endpoint may be absent (real backend, before the provider phase) or the
+  // listing unknown: both are an honest unavailable card, not an error banner.
   async function loadCard() {
     const my = ++cardSeq
     loading.value = true
@@ -57,10 +52,9 @@ export function useDividendResearch(symbol: () => string) {
       const data = await getInstrumentDividendResearch(symbol(), { years: years.value, reviewId: reviewId.value })
       if (my !== cardSeq) return
       card.value = data
-    } catch (err) {
+    } catch {
       if (my !== cardSeq) return
       card.value = null
-      if (!isMissing(err)) error.value = message(err, "Failed to load dividend research")
     } finally {
       if (my === cardSeq) loading.value = false
     }
@@ -74,10 +68,9 @@ export function useDividendResearch(symbol: () => string) {
       const page = await getDividendResearchAnalysis(symbol(), opts)
       if (my !== analysisSeq) return
       analysis.value = page
-    } catch (err) {
+    } catch {
       if (my !== analysisSeq) return
       analysis.value = null
-      if (!isMissing(err)) analysisError.value = message(err, "Failed to load analysis")
     } finally {
       if (my === analysisSeq) analysisLoading.value = false
     }

@@ -37,7 +37,7 @@ function priceLine(page: import("@playwright/test").Page) {
 
 test("provider-declared currency renders without a warning badge (SNT.WA)", async ({ page }) => {
   await login(page)
-  await page.goto("/en/research/SNT.WA/overview")
+  await page.goto("/en/research/SNT.WA/general/overview")
 
   const line = priceLine(page)
   await expect(line).toBeVisible({ timeout: 20000 })
@@ -50,7 +50,7 @@ test("provider-declared currency renders without a warning badge (SNT.WA)", asyn
 test("estimated currency shows the amber (estimated) badge (AMAT)", async ({ page }) => {
   await login(page)
   await overrideCurrency(page, "AMAT", { currency: "USD", currencySource: "estimated" })
-  await page.goto("/en/research/AMAT/overview")
+  await page.goto("/en/research/AMAT/general/overview")
 
   const line = priceLine(page)
   await expect(line).toBeVisible({ timeout: 20000 })
@@ -65,7 +65,7 @@ test("estimated currency shows the amber (estimated) badge (AMAT)", async ({ pag
 test("unknown currency red-flags and renders prices without a USD label (AMD)", async ({ page }) => {
   await login(page)
   await overrideCurrency(page, "AMD", { currency: null, currencySource: "unknown" })
-  await page.goto("/en/research/AMD/overview")
+  await page.goto("/en/research/AMD/general/overview")
 
   const line = priceLine(page)
   await expect(line).toBeVisible({ timeout: 20000 })
