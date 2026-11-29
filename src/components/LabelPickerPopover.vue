@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useLabelsStore } from "@/stores/labels"
@@ -145,7 +146,7 @@ async function save() {
     emit("saved", saved)
     emit("close")
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to save labels"
+    error.value = err instanceof Error ? err.message : t("labels.saveError")
   } finally {
     busy.value = false
   }
@@ -162,11 +163,12 @@ async function createAndToggle() {
     newName.value = ""
     newColor.value = labelPaletteHexes[0]
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to create label"
+    error.value = err instanceof Error ? err.message : t("labels.createError")
   } finally {
     busy.value = false
   }
 }
+const { t } = useI18n()
 </script>
 
 <template>
@@ -176,10 +178,10 @@ async function createAndToggle() {
       ref="panelEl"
       class="fixed z-40 w-72 rounded-lg border border-border bg-white dark:bg-slate-900 p-3 shadow-xl"
       role="dialog"
-      aria-label="Set labels"
+      :aria-label="t('labels.setLabels')"
       :style="{ top: `${position.top}px`, left: `${position.left}px` }"
     >
-      <p class="mb-2 text-xs font-medium uppercase text-muted dark:text-muted">Set labels</p>
+      <p class="mb-2 text-xs font-medium uppercase text-muted dark:text-muted">{{ t("labels.setLabels") }}</p>
       <p v-if="error" class="mb-2 text-xs text-danger">{{ error }}</p>
 
       <div class="max-h-48 space-y-0.5 overflow-y-auto">
@@ -201,7 +203,7 @@ async function createAndToggle() {
           <span class="truncate text-text">{{ label.name }}</span>
         </label>
       </div>
-      <p v-if="!allLabels.length" class="py-2 text-xs text-muted dark:text-muted">No labels available.</p>
+      <p v-if="!allLabels.length" class="py-2 text-xs text-muted dark:text-muted">{{ t("labels.noLabels") }}</p>
 
       <template v-if="!showNewForm">
         <button
@@ -209,7 +211,7 @@ async function createAndToggle() {
           class="mt-2 w-full rounded-md border border-dashed border-border px-2 py-1.5 text-xs text-muted hover:bg-surface-2 dark:hover:bg-slate-800/50"
           @click="showNewForm = true"
         >
-          + Create new label
+          {{ t("labels.createNew") }}
         </button>
       </template>
       <template v-else>
@@ -218,7 +220,7 @@ async function createAndToggle() {
             v-model="newName"
             type="text"
             class="input mb-2 w-full !py-1 !text-xs"
-            placeholder="Label name"
+            :placeholder="t('labels.labelNamePlaceholder')"
             maxlength="40"
           />
           <div class="mb-2 flex flex-wrap gap-1">
@@ -232,21 +234,21 @@ async function createAndToggle() {
             />
           </div>
           <div class="flex justify-end gap-1">
-            <button type="button" class="btn-ghost px-2 py-0.5 text-xs" @click="showNewForm = false">Cancel</button>
+            <button type="button" class="btn-ghost px-2 py-0.5 text-xs" @click="showNewForm = false">{{ t("labels.cancel") }}</button>
             <button
               type="button"
               class="btn-primary !px-2 !py-0.5 !text-xs"
               :disabled="busy || !newName.trim()"
               @click="createAndToggle"
             >
-              Create
+              {{ t("labels.create") }}
             </button>
           </div>
         </div>
       </template>
 
       <div class="mt-3 flex justify-end gap-2 border-t border-border pt-2">
-        <button type="button" class="btn-ghost text-xs" @click="emit('close')">Cancel</button>
+        <button type="button" class="btn-ghost text-xs" @click="emit('close')">{{ t("labels.cancel") }}</button>
         <button type="button" class="btn-primary text-xs" :disabled="busy" @click="save">
           {{ busy ? "Saving..." : "Save" }}
         </button>

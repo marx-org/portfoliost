@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { computed, onMounted } from "vue"
 import { storeToRefs } from "pinia"
 import { useLabelsStore } from "@/stores/labels"
@@ -21,11 +22,12 @@ function toggle(id: string) {
     : [...props.modelValue, id]
   emit("update:modelValue", next)
 }
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-2" data-testid="label-filter-bar">
-    <span class="text-xs font-medium uppercase text-muted dark:text-muted">Labels</span>
+    <span class="text-xs font-medium uppercase text-muted dark:text-muted">{{ t("labels.title") }}</span>
     <LabelBadge
       v-for="l in labels"
       :key="l.id"
@@ -39,7 +41,7 @@ function toggle(id: string) {
       class="text-xs text-accent-text hover:text-accent-text dark:hover:text-blue-300 underline"
       @click="emit('manage')"
     >
-      Manage labels
+      {{ t("labels.manage") }}
     </button>
   </div>
 </template>

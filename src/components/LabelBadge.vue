@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import { labelColors } from "@/utils/labelColors"
 import type { Label } from "@/api/labels"
@@ -9,6 +10,7 @@ const style = computed(() => {
   const c = labelColors(props.label.color)
   return { backgroundColor: c.bg, color: c.text }
 })
+const { t } = useI18n()
 </script>
 
 <template>
@@ -28,7 +30,7 @@ const style = computed(() => {
       v-if="removable"
       type="button"
       class="ml-0.5 -mr-1 h-3 w-3 rounded-full hover:bg-black/10 flex items-center justify-center"
-      aria-label="Remove"
+      :aria-label="t('labels.remove')"
       @click.stop="emit('remove')"
     >
       <svg class="h-2 w-2" viewBox="0 0 12 12" fill="currentColor"><path d="M9.5 2.5l-7 7M2.5 2.5l7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>

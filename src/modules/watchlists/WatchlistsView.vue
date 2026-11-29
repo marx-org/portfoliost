@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useWatchlistsStore } from "@/stores/watchlists"
 import type { Watchlist } from "@/api/watchlists"
 import InvestmentsTabs from "@/modules/portfolios/InvestmentsTabs.vue"
@@ -9,6 +10,7 @@ import { researchRoute } from "@/utils/research"
 
 const store = useWatchlistsStore()
 const route = useRoute()
+const { t } = useI18n()
 const loading = ref(true)
 const error = ref<string | null>(null)
 const showCreate = ref(false)
@@ -25,7 +27,7 @@ onMounted(async () => {
   try {
     await store.fetchAll()
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to load watchlists"
+    error.value = err instanceof Error ? err.message : t("watchlists.loadError")
   } finally {
     loading.value = false
   }
@@ -41,7 +43,7 @@ async function submitCreate() {
     newDescription.value = ""
     showCreate.value = false
   } catch (err) {
-    createError.value = err instanceof Error ? err.message : "Failed to create watchlist"
+    createError.value = err instanceof Error ? err.message : t("watchlists.createError")
   } finally {
     creating.value = false
   }
@@ -56,7 +58,7 @@ async function submitItem(wl: Watchlist) {
     await store.addItem(wl.id, symbol)
     addInputs.value[wl.id] = ""
   } catch (err) {
-    itemErrors.value[wl.id] = err instanceof Error ? err.message : "Failed to add symbol"
+    itemErrors.value[wl.id] = err instanceof Error ? err.message : t("watchlists.addError")
   } finally {
     adding.value[wl.id] = false
   }
@@ -67,7 +69,7 @@ async function removeItem(wl: Watchlist, symbol: string) {
   try {
     await store.removeItem(wl.id, symbol)
   } catch (err) {
-    itemErrors.value[wl.id] = err instanceof Error ? err.message : "Failed to remove symbol"
+    itemErrors.value[wl.id] = err instanceof Error ? err.message : t("watchlists.removeError")
   }
 }
 
@@ -75,7 +77,7 @@ async function deleteWatchlist(wl: Watchlist) {
   try {
     await store.remove(wl.id)
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to delete watchlist"
+    error.value = err instanceof Error ? err.message : t("watchlists.deleteError")
   }
 }
 </script>
@@ -84,17 +86,17 @@ async function deleteWatchlist(wl: Watchlist) {
   <div>
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-semibold">Watchlists</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">{{ store.watchlists.length }} watchlist{{ store.watchlists.length === 1 ? "" : "s" }}</p>
-        <p class="text-sm text-slate-400 dark:text-slate-500">Track symbols you don't own — prices, news and fundamentals in one place.</p>
+        <h1 class="text-2xl font-semibold">{{ t("watchlists.title") }}</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{ t("watchlists.count", { count: store.watchlists.length }) }}</p>
+        <p class="text-sm text-slate-400 dark:text-slate-500">{{ t("watchlists.description") }}</p>
       </div>
-      <button type="button" class="btn-primary" @click="showCreate = true">New watchlist</button>
+      <button type="button" class="btn-primary" @click="showCreate = true">{{ t("watchlists.newWatchlist") }}</button>
     </div>
 
     <InvestmentsTabs />
 
     <p v-if="error" class="rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">{{ error }}</p>
-    <p v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">Loading watchlists...</p>
+    <p v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">{{ t("watchlists.loading") }}</p>
 
     <div v-if="!loading && !error && store.watchlists.length" class="space-y-4">
       <div v-for="wl in store.watchlists" :key="wl.id" class="card p-5">
@@ -102,9 +104,9 @@ async function deleteWatchlist(wl: Watchlist) {
           <div>
             <h2 class="font-semibold text-slate-900 dark:text-slate-100">{{ wl.name }}</h2>
             <p v-if="wl.description" class="text-xs text-slate-500 dark:text-slate-400">{{ wl.description }}</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">{{ wl.items.length }} item{{ wl.items.length === 1 ? "" : "s" }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("watchlists.itemsCount", { count: wl.items.length }) }}</p>
           </div>
-          <button type="button" class="btn-ghost text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10" @click="deleteWatchlist(wl)">Delete</button>
+          <button type="button" class="btn-ghost text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10" @click="deleteWatchlist(wl)">{{ t("watchlists.delete") }}</button>
         </div>
 
         <form class="mb-3 flex gap-2" @submit.prevent="submitItem(wl)">
@@ -112,11 +114,11 @@ async function deleteWatchlist(wl: Watchlist) {
             v-model="addInputs[wl.id]"
             type="text"
             class="input flex-1"
-            :placeholder="`Add symbol to ${wl.name}...`"
-            aria-label="Add symbol"
+            :placeholder="t('watchlists.addSymbolPlaceholder', { name: wl.name })"
+            :aria-label="t('watchlists.addSymbolAria')"
           />
           <button type="submit" class="btn-secondary" :disabled="adding[wl.id] || !addInputs[wl.id]?.trim()">
-            {{ adding[wl.id] ? "Adding..." : "Add" }}
+            {{ adding[wl.id] ? t("watchlists.adding") : t("watchlists.add") }}
           </button>
         </form>
         <p v-if="itemErrors[wl.id]" class="mb-3 text-sm text-red-600 dark:text-red-400">{{ itemErrors[wl.id] }}</p>
@@ -132,33 +134,33 @@ async function deleteWatchlist(wl: Watchlist) {
               <TickerBadge :symbol="item.symbol" :name="item.name" />
             </router-link>
             <button type="button" class="btn-ghost px-2 py-0.5 text-xs text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400" @click="removeItem(wl, item.symbol)">
-              Remove
+              {{ t("watchlists.remove") }}
             </button>
           </li>
         </ul>
-        <p v-else class="text-sm text-slate-500 dark:text-slate-400">No items yet. Add a symbol above.</p>
+        <p v-else class="text-sm text-slate-500 dark:text-slate-400">{{ t("watchlists.noItems") }}</p>
       </div>
     </div>
 
     <div v-else-if="!loading && !error" class="card flex flex-col items-center gap-3 p-10 text-center">
-      <p class="font-medium text-slate-900 dark:text-slate-100">No watchlists yet</p>
-      <p class="text-sm text-slate-500 dark:text-slate-400">Create a watchlist to track symbols you care about.</p>
-      <button type="button" class="btn-primary" @click="showCreate = true">Create First Watchlist</button>
+      <p class="font-medium text-slate-900 dark:text-slate-100">{{ t("watchlists.emptyTitle") }}</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">{{ t("watchlists.emptyBody") }}</p>
+      <button type="button" class="btn-primary" @click="showCreate = true">{{ t("watchlists.createFirst") }}</button>
     </div>
 
     <div v-if="showCreate" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-24" @click.self="showCreate = false">
-      <div class="card w-full max-w-md p-6" role="dialog" aria-modal="true" aria-label="Create watchlist">
-        <h3 class="mb-4 text-base font-semibold">Create a watchlist</h3>
+      <div class="card w-full max-w-md p-6" role="dialog" aria-modal="true" :aria-label="t('watchlists.createAria')">
+        <h3 class="mb-4 text-base font-semibold">{{ t("watchlists.createTitle") }}</h3>
         <form @submit.prevent="submitCreate">
-          <label for="watchlist-name" class="mb-1 block text-sm text-slate-600 dark:text-slate-300">Name</label>
-          <input id="watchlist-name" v-model="newName" type="text" required class="input mb-4" placeholder="e.g. Tech leaders" />
-          <label for="watchlist-description" class="mb-1 block text-sm text-slate-600 dark:text-slate-300">Description</label>
-          <textarea id="watchlist-description" v-model="newDescription" rows="2" class="input mb-4" placeholder="Optional"></textarea>
+          <label for="watchlist-name" class="mb-1 block text-sm text-slate-600 dark:text-slate-300">{{ t("watchlists.name") }}</label>
+          <input id="watchlist-name" v-model="newName" type="text" required class="input mb-4" :placeholder="t('watchlists.namePlaceholder')" />
+          <label for="watchlist-description" class="mb-1 block text-sm text-slate-600 dark:text-slate-300">{{ t("watchlists.descriptionLabel") }}</label>
+          <textarea id="watchlist-description" v-model="newDescription" rows="2" class="input mb-4" :placeholder="t('watchlists.optional')"></textarea>
           <p v-if="createError" class="mb-3 text-sm text-red-600 dark:text-red-400">{{ createError }}</p>
           <div class="flex justify-end gap-2">
-            <button type="button" class="btn-ghost" @click="showCreate = false">Cancel</button>
+            <button type="button" class="btn-ghost" @click="showCreate = false">{{ t("watchlists.cancel") }}</button>
             <button type="submit" class="btn-primary" :disabled="creating || !newName.trim()">
-              {{ creating ? "Creating..." : "Create" }}
+              {{ creating ? t("watchlists.creating") : t("watchlists.create") }}
             </button>
           </div>
         </form>

@@ -22,6 +22,9 @@ export const useLocaleStore = defineStore("locale", () => {
 
   // Keep the i18n runtime in step with the store from the moment it is created.
   i18n.global.locale.value = locale.value
+  // …and the document with it: a stored `pl` must not leave <html lang="en">
+  // for assistive tech and CSS :lang() until the user happens to switch.
+  if (typeof document !== "undefined") document.documentElement.lang = locale.value
 
   function persist(next: Locale): void {
     locale.value = next

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { onMounted } from "vue"
+import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { clearToken } from "@/api/client"
+
+const { t } = useI18n()
 
 /**
  * Pocket-ID's post-logout redirect target (§77.4).
@@ -19,6 +22,6 @@ onMounted(() => {
 
 <template>
   <div class="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-    <p class="text-sm text-slate-500 dark:text-slate-400">Signing you out…</p>
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t("auth.signingOut") }}</p>
   </div>
 </template>

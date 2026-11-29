@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test"
+import { login } from "./helpers/login"
+
+// #198 — the Polish smoke test. The locale is not in the URL (the router only
+// serves /en); it lives in localStorage under `portfoliost_locale` and is
+// applied synchronously when the locale store is created, so seeding it before
+// the app boots is enough to render the whole SPA in Polish. The assertions are
+// on real Polish copy and on pl-PL number formatting, not on key presence.
+//
+// The write-through is stubbed. `hydrateFromServer` deliberately lets the local
+// choice win and pushes it to users_auth, which is right for a real user but
+// would leave the shared demo account Polish for every later spec in the run.
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/users/profile", async (route) => {
+    if (route.request().method() === "PATCH") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ id: "00000000-0000-4000-8000-000000000001", email: "demo@example.com", language: "pl" }),
+      })
+      return
+    }
+    await route.continue()
+  })
+})
+
+test("locale=pl renders the shell, a table and a dialog in Polish", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("portfoliost_locale", "pl"))
+  await login(page)
+
+  // The locale is applied to <html lang>, and the shell chrome is translated.
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl")
+  await expect(page.getByRole("link", { name: "Portfele" }).first()).toBeVisible()
+
+  // A holdings table: Polish heading and Polish column headers. The headers
+  // carry a sort arrow inside the accessible name, so match on the columnheader
+  // role rather than exact text.
+  await page.goto("/en/investments/holdings")
+  await expect(page.getByRole("heading", { name: "Pozycje skonsolidowane" })).toBeVisible()
+  await expect(page.getByRole("columnheader", { name: /Symbol/ }).first()).toBeVisible()
+  await expect(page.getByRole("columnheader", { name: /Wartość rynkowa/ }).first()).toBeVisible()
+
+  // The add-position chooser is Polish too, including its option cards.
+  await page.goto("/en/investments")
+  await page.getByRole("button", { name: "Dodaj pozycję" }).first().click()
+  const chooser = page.getByRole("dialog", { name: "Dodaj pozycję" })
+  await expect(chooser).toBeVisible()
+  await expect(chooser.getByTestId("add-position-instrument")).toContainText("Akcje, ETF lub krypto")
+  await expect(chooser.getByTestId("add-position-option")).toContainText("Opcja")
+  await expect(chooser.getByTestId("add-position-cfd")).toContainText("CFD")
+})
+
+test("locale=pl formats numbers the Polish way", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("portfoliost_locale", "pl"))
+  await login(page)
+  await page.goto("/en/investments/accounts-balance")
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl")
+  const total = page.getByTestId("accounts-balance-totals-total")
+  await expect(total).toBeVisible()
+  const text = (await total.textContent()) ?? ""
+  expect(text).toMatch(/\d/)
+  // en-US would group four digits as "1,234"; a pl-PL rendering never uses the
+  // en-US thousands comma, and a decimal comma is expected if there are cents.
+  expect(text).not.toMatch(/\d,\d{3}\b/)
+})

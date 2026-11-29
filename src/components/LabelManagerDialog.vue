@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { ref, watch } from "vue"
 import { storeToRefs } from "pinia"
 import { useLabelsStore } from "@/stores/labels"
@@ -54,7 +55,7 @@ async function handleCreate() {
     newName.value = ""
     newColor.value = labelPaletteHexes[0]
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to create label"
+    error.value = err instanceof Error ? err.message : t("labels.createError")
   } finally {
     busy.value = false
   }
@@ -77,7 +78,7 @@ async function saveEdit() {
     })
     editingId.value = null
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to update label"
+    error.value = err instanceof Error ? err.message : t("labels.updateError")
   } finally {
     busy.value = false
   }
@@ -95,32 +96,33 @@ async function confirmDelete() {
     await store.removeLabel(deleteId.value)
     deleteId.value = null
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to delete label"
+    error.value = err instanceof Error ? err.message : t("labels.deleteError")
   } finally {
     deleteBusy.value = false
   }
 }
+const { t } = useI18n()
 </script>
 
 <template>
   <Teleport to="body">
     <div v-if="open" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-24" @click.self="emit('close')">
-      <div class="card w-full max-w-lg p-6" role="dialog" aria-modal="true" aria-label="Manage labels">
+      <div class="card w-full max-w-lg p-6" role="dialog" aria-modal="true" :aria-label="t('labels.manageTitle')">
         <div class="mb-4 flex items-center justify-between">
-          <h3 class="text-base font-semibold">Manage Labels</h3>
-          <button type="button" class="btn-ghost px-2 py-1 text-sm" @click="emit('close')">Close</button>
+          <h3 class="text-base font-semibold">{{ t("labels.manageTitle") }}</h3>
+          <button type="button" class="btn-ghost px-2 py-1 text-sm" @click="emit('close')">{{ t("labels.close") }}</button>
         </div>
 
         <!-- Create form -->
         <div class="mb-4 rounded-lg border border-border p-3">
-          <p class="mb-2 text-xs font-medium uppercase text-muted dark:text-muted">New label</p>
+          <p class="mb-2 text-xs font-medium uppercase text-muted dark:text-muted">{{ t("labels.newLabel") }}</p>
           <form class="flex items-end gap-3" @submit.prevent="handleCreate">
             <label class="flex-1">
-              <span class="label">Name</span>
-              <input v-model="newName" type="text" class="input" required maxlength="40" placeholder="e.g. Dividend" />
+              <span class="label">{{ t("labels.name") }}</span>
+              <input v-model="newName" type="text" class="input" required maxlength="40" :placeholder="t('labels.namePlaceholder')" />
             </label>
             <div>
-              <span class="label">Colour</span>
+              <span class="label">{{ t("labels.colour") }}</span>
               <div class="flex flex-wrap gap-1 pt-1">
                 <button
                   v-for="hex in labelPaletteHexes"
@@ -132,7 +134,7 @@ async function confirmDelete() {
                 />
               </div>
             </div>
-            <button type="submit" class="btn-primary" :disabled="busy || !newName.trim()">Add</button>
+            <button type="submit" class="btn-primary" :disabled="busy || !newName.trim()">{{ t("labels.add") }}</button>
           </form>
         </div>
 
@@ -140,14 +142,14 @@ async function confirmDelete() {
 
         <!-- Label list -->
         <div class="max-h-72 space-y-1 overflow-y-auto">
-          <div v-if="!labels.length" class="py-4 text-center text-sm text-muted dark:text-muted">No labels yet.</div>
+          <div v-if="!labels.length" class="py-4 text-center text-sm text-muted dark:text-muted">{{ t("labels.none") }}</div>
           <div v-for="label in labels" :key="label.id" class="group flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface-2 dark:hover:bg-slate-800/50">
             <!-- View mode -->
             <template v-if="editingId !== label.id">
               <span class="h-3 w-3 rounded-full flex-shrink-0" :style="{ backgroundColor: labelColors(label.color).bg, border: '1px solid ' + labelColors(label.color).text }" />
               <span class="flex-1 truncate text-sm text-text">{{ label.name }}</span>
-              <button type="button" class="btn-ghost px-2 py-1 text-xs opacity-0 group-hover:opacity-100" @click="startEdit(label)">Edit</button>
-              <button type="button" class="btn-ghost px-2 py-1 text-xs text-danger opacity-0 group-hover:opacity-100" @click="startDelete(label.id)">Delete</button>
+              <button type="button" class="btn-ghost px-2 py-1 text-xs opacity-0 group-hover:opacity-100" @click="startEdit(label)">{{ t("labels.edit") }}</button>
+              <button type="button" class="btn-ghost px-2 py-1 text-xs text-danger opacity-0 group-hover:opacity-100" @click="startDelete(label.id)">{{ t("labels.delete") }}</button>
             </template>
             <!-- Edit mode -->
             <template v-else>
@@ -162,8 +164,8 @@ async function confirmDelete() {
                   @click="editingColor = hex"
                 />
               </div>
-              <button type="button" class="btn-ghost px-2 py-1 text-xs text-emerald" :disabled="busy" @click="saveEdit">Save</button>
-              <button type="button" class="btn-ghost px-2 py-1 text-xs" @click="editingId = null">Cancel</button>
+              <button type="button" class="btn-ghost px-2 py-1 text-xs text-emerald" :disabled="busy" @click="saveEdit">{{ t("labels.save") }}</button>
+              <button type="button" class="btn-ghost px-2 py-1 text-xs" @click="editingId = null">{{ t("labels.cancel") }}</button>
             </template>
           </div>
         </div>
@@ -171,15 +173,15 @@ async function confirmDelete() {
         <!-- Delete confirmation -->
         <Teleport to="body">
           <div v-if="deleteId" class="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/40 p-4" @click.self="deleteId = null">
-            <div class="card w-full max-w-sm p-6" role="dialog" aria-label="Delete label">
-              <h4 class="mb-2 text-sm font-semibold">Delete label?</h4>
+            <div class="card w-full max-w-sm p-6" role="dialog" :aria-label="t('labels.deleteTitle')">
+              <h4 class="mb-2 text-sm font-semibold">{{ t("labels.deleteConfirm") }}</h4>
               <p class="mb-4 text-sm text-muted">
-                This label will be removed from all positions and transactions. This cannot be undone.
+                {{ t("labels.deleteBody") }}
               </p>
               <div class="flex justify-end gap-2">
-                <button type="button" class="btn-ghost" @click="deleteId = null">Cancel</button>
+                <button type="button" class="btn-ghost" @click="deleteId = null">{{ t("labels.cancel") }}</button>
                 <button type="button" class="btn-danger" :disabled="deleteBusy" data-testid="lm-confirm-delete" @click="confirmDelete">
-                  {{ deleteBusy ? "Deleting..." : "Delete" }}
+                  {{ deleteBusy ? t("labels.deleting") : t("labels.delete") }}
                 </button>
               </div>
             </div>
