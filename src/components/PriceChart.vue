@@ -10,6 +10,8 @@ import { crossCurrencyCaption, needsPercentComparison, percentNormalize } from "
 import { currencyQueryParam, fxCaveat } from "@/utils/priceChartFx"
 import { withSharedChart } from "@/utils/chartOptions"
 import type { components } from "../../generated/api-types"
+import { useI18n } from "vue-i18n"
+const { t } = useI18n()
 
 type Transaction = components["schemas"]["Transaction"]
 
@@ -35,7 +37,7 @@ type CompareKey = "none" | "spy" | "qqq" | "iwm"
 const timeframes: Timeframe[] = ["1D", "5D", "1W", "1M", "3M", "6M", "1Y", "3Y", "5Y", "10Y", "YTD", "MAX"]
 const modes: Mode[] = ["Price", "Percent", "Drawdowns"]
 const compareOptions: { key: CompareKey; label: string }[] = [
-  { key: "none", label: "No comparison" },
+  { key: "none", label: t("priceChart.noComparison") },
   { key: "spy", label: "S&P 500" },
   { key: "qqq", label: "Nasdaq 100" },
   { key: "iwm", label: "Russell 2000" },
@@ -164,7 +166,7 @@ async function fetchTransactions(): Promise<void> {
     transactions.value = allTransactions.slice(0, maxTxs.value)
     hasMoreTransactions.value = total !== undefined && total > transactions.value.length
   } catch (err) {
-    transactionsError.value = err instanceof Error ? err.message : "Failed to load transactions"
+    transactionsError.value = err instanceof Error ? err.message : t("priceChart.loadTransactionsError")
     transactions.value = []
     hasMoreTransactions.value = false
   } finally {
@@ -250,7 +252,7 @@ async function load(compareKey: CompareKey) {
       // and surface the failure notice instead.
       if (timestamps.value.length > 0) {
         historyFailed.value = true
-        error.value = "Full history unavailable — showing recent prices."
+        error.value = t("priceChart.fullHistoryUnavailable")
       }
     } else {
       timestamps.value = h.timestamps
@@ -277,7 +279,7 @@ async function load(compareKey: CompareKey) {
       // kept series is the native base currency — say so explicitly; the
       // historyFailed banner renders this message.
       error.value =
-        "Display currency unavailable for this instrument — chart stays in its base currency."
+        t("priceChart.displayCurrencyUnavailable")
     }
     historyFailed.value = true
   } finally {
@@ -950,13 +952,20 @@ function downloadCsv(): void {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** Mode buttons: the value is the API key, the label is translated. */
+function modeLabel(m: Mode): string {
+  if (m === "Price") return t("priceChart.modePrice")
+  if (m === "Percent") return t("priceChart.modePercent")
+  return t("priceChart.modeDrawdowns")
+}
 </script>
 
 <template>
   <div ref="chartRoot" class="card p-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 class="flex items-center gap-2 text-base font-semibold">
-        Price Chart
+        {{ t("priceChart.title") }}
         <!-- Plan §48.5a — the title currency becomes a selector: options from
              the shared /api/currencies registry, default = the instrument's
              base currency. Selecting one re-fetches both legs with ?currency=. -->
@@ -966,7 +975,7 @@ function downloadCsv(): void {
           data-testid="chart-currency-select"
           class="rounded-md border border-border bg-white dark:bg-slate-900 px-2 py-0.5 text-xs font-medium text-text"
         >
-          <option v-if="!selectedCurrency" value="" disabled>Select&hellip;</option>
+          <option v-if="!selectedCurrency" value="" disabled>{{ t("priceChart.selectEllipsis") }}</option>
           <option v-for="c in currencyOptions" :key="c.code" :value="c.code">{{ c.code }}</option>
         </select>
         <span v-else-if="titleCurrency" class="font-normal text-muted">({{ titleCurrency }})</span>
@@ -1000,7 +1009,7 @@ function downloadCsv(): void {
                no longer contradicts the cross-currency caption. The user's
                `mode` selection is untouched (survives removing the benchmark). -->
           <span :data-testid="m === 'Price' && forcedPct ? 'mode-price-forced-pct' : undefined">
-            {{ m === "Price" && forcedPct ? "Price → %" : m }}
+            {{ m === "Price" && forcedPct ? t("priceChart.priceForcedPct") : modeLabel(m) }}
           </span>
         </button>
       </div>
@@ -1034,7 +1043,7 @@ function downloadCsv(): void {
           :checked="showTransactions"
           @change="toggleTransactions(($event.target as HTMLInputElement).checked)"
         />
-        <span>Transactions</span>
+        <span>{{ t("priceChart.transactions") }}</span>
       </label>
 
       <select
@@ -1042,12 +1051,12 @@ function downloadCsv(): void {
         v-model="txPortfolioId"
         class="rounded-md border border-border bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-medium text-text"
       >
-        <option value="all">All portfolios</option>
+        <option value="all">{{ t("priceChart.allPortfolios") }}</option>
         <option v-for="p in portfolioStore.portfolios" :key="p.id" :value="p.id">{{ p.name }}</option>
       </select>
 
       <div v-if="summary" class="ml-auto flex items-center gap-4 text-sm">
-        <span class="text-muted">Total Chg</span>
+        <span class="text-muted">{{ t("priceChart.totalChg") }}</span>
         <span class="font-semibold" :class="summary.change >= 0 ? 'text-emerald' : 'text-danger'">
            {{
              mode === "Price" && axisUnit === "price"
@@ -1056,7 +1065,7 @@ function downloadCsv(): void {
            }}
         </span>
         <span v-if="mode === 'Price' && axisUnit === 'price'" class="text-xs text-muted dark:text-muted">{{ signed(summary.changePct) }}%</span>
-        <span v-if="mode === 'Price' && axisUnit === 'price'" class="text-muted">CAGR</span>
+        <span v-if="mode === 'Price' && axisUnit === 'price'" class="text-muted">{{ t("priceChart.cagr") }}</span>
         <span
           v-if="mode === 'Price' && axisUnit === 'price' && summary.cagr !== null"
           class="font-semibold tabular-nums"
@@ -1070,13 +1079,13 @@ function downloadCsv(): void {
         <button
           type="button"
           class="rounded px-2 py-1 text-xs font-medium text-muted hover:bg-surface-2 dark:hover:bg-slate-800"
-          :title="fullscreen ? 'Exit fullscreen' : 'Fullscreen'"
+          :title="fullscreen ? t('priceChart.exitFullscreen') : t('priceChart.fullscreen')"
           @click="fullscreen = !fullscreen"
         >
-          {{ fullscreen ? "Exit fullscreen" : "Fullscreen" }}
+          {{ fullscreen ? t("priceChart.exitFullscreen") : t("priceChart.fullscreen") }}
         </button>
-        <button type="button" class="rounded px-2 py-1 text-xs font-medium text-muted hover:bg-surface-2 dark:hover:bg-slate-800" title="Download CSV" @click="downloadCsv">
-          Download
+        <button type="button" class="rounded px-2 py-1 text-xs font-medium text-muted hover:bg-surface-2 dark:hover:bg-slate-800" :title="t('priceChart.downloadCsv')" @click="downloadCsv">
+          {{ t("priceChart.download") }}
         </button>
       </div>
     </div>
@@ -1085,22 +1094,22 @@ function downloadCsv(): void {
          "loading…" hint (while the wide /history runs) over the price-bars
          chart. The chart itself renders from price-bars immediately. -->
     <div v-if="historyFailed" class="mb-3 flex items-center justify-between gap-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
-      <span>{{ error || "Full history unavailable — showing recent prices." }} <button type="button" class="font-semibold underline underline-offset-2 hover:opacity-80" @click="load(compare)">Retry</button></span>
-      <button type="button" class="text-amber-500 hover:opacity-70" aria-label="Dismiss" @click="historyFailed = false">&times;</button>
+      <span>{{ error || t("priceChart.fullHistoryUnavailable") }} <button type="button" class="font-semibold underline underline-offset-2 hover:opacity-80" @click="load(compare)">{{ t("priceChart.retry") }}</button></span>
+      <button type="button" class="text-amber-500 hover:opacity-70" :aria-label="t('priceChart.dismiss')" @click="historyFailed = false">&times;</button>
     </div>
-    <p v-else-if="showingPartial" class="mb-3 text-sm text-muted">Showing recent prices — full history loading&hellip;</p>
-    <p v-else-if="loading" class="text-sm text-muted">Loading price history...</p>
+    <p v-else-if="showingPartial" class="mb-3 text-sm text-muted">{{ t("priceChart.showingRecent") }}</p>
+    <p v-else-if="loading" class="text-sm text-muted">{{ t("priceChart.loadingHistory") }}</p>
 
     <p v-if="showTransactions && transactionsError" class="rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-danger">{{ transactionsError }}</p>
-    <p v-if="showTransactions && transactionsLoading" class="text-sm text-muted">Loading transactions...</p>
+    <p v-if="showTransactions && transactionsLoading" class="text-sm text-muted">{{ t("priceChart.loadingTransactions") }}</p>
     <p v-if="showTransactions && !transactionsLoading && hasMoreTransactions" class="text-sm text-muted">
-      Showing first {{ maxTxs }} transactions &mdash; some may be missing.
+      {{ t("priceChart.showFirstTransactions", { count: maxTxs }) }}
     </p>
 
     <div v-if="fullscreen" class="fixed inset-0 z-50 overflow-auto bg-white dark:bg-slate-900 p-6" @dblclick="fullscreen = false">
       <div class="mb-3 flex items-center justify-between">
         <h2 class="text-base font-semibold">{{ symbol }} - {{ timeframe }} ({{ mode }}{{ titleCurrency ? ` · ${titleCurrency}` : "" }})</h2>
-        <button type="button" class="btn-secondary text-sm" @click="fullscreen = false">Close</button>
+        <button type="button" class="btn-secondary text-sm" @click="fullscreen = false">{{ t("priceChart.close") }}</button>
       </div>
       <p v-if="crossCurrencyNote" class="mb-2 text-xs font-medium text-amber-600 dark:text-amber-400">{{ crossCurrencyNote }}</p>
       <p v-if="fxCaveatNote" class="mb-2 text-xs font-medium text-muted">{{ fxCaveatNote }}</p>
@@ -1126,7 +1135,7 @@ function downloadCsv(): void {
           :options="chartOptions"
           :series="series.data"
         />
-        <p v-else class="flex h-full items-center justify-center text-sm text-muted">No price history available.</p>
+        <p v-else class="flex h-full items-center justify-center text-sm text-muted">{{ t("priceChart.noPriceHistory") }}</p>
       </div>
     </template>
 
@@ -1157,7 +1166,7 @@ function downloadCsv(): void {
       <button
         type="button"
         class="btn-ghost shrink-0 px-2 py-1"
-        aria-label="Close transaction details"
+        :aria-label="t('priceChart.closeTransactionDetails')"
         data-testid="chart-tx-details-close"
         @click="selectedMarkerId = null"
       >

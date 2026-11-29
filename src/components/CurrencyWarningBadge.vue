@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import type { CurrencySource } from "@/utils/instrumentCurrency"
 
@@ -9,6 +10,7 @@ const props = defineProps<{
 
 const isUnknown = computed(() => props.source === "unknown")
 const isEstimated = computed(() => props.source === "estimated")
+const { t } = useI18n()
 </script>
 
 <template>
@@ -17,7 +19,7 @@ const isEstimated = computed(() => props.source === "estimated")
     data-testid="currency-warning"
     class="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-danger dark:bg-red-500/15 dark:text-red-400"
   >
-    Currency unknown
+    {{ t("fieldsExtra.currencyUnknown") }}
   </span>
   <span
     v-else-if="isEstimated"

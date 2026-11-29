@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { onMounted } from "vue"
 import { useCurrenciesStore } from "../stores/currencies"
 
@@ -23,13 +24,14 @@ onMounted(() => {
 function onSelect(event: Event): void {
   emit("update:modelValue", (event.target as HTMLSelectElement).value)
 }
+const { t } = useI18n()
 </script>
 
 <template>
   <select
     class="input w-auto min-w-[7.5rem] py-1 text-xs"
     :value="props.modelValue"
-    :aria-label="props.ariaLabel ?? 'Currency'"
+    :aria-label="props.ariaLabel ?? t('fieldsExtra.currencyAria')"
     :data-testid="props.testid"
     @change="onSelect"
   >

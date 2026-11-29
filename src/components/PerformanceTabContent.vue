@@ -134,6 +134,7 @@ export function yearlyTotals(rows: YearlyReturnRow[]): YearlyReturnTotals {
 // sub-line conversion, the yearly walk, the performers sort — STAYS here, which
 // is the entire return on the refactor: the aggregate tab inherits all of it and
 // none of it is re-implemented per tab.
+import { useI18n } from "vue-i18n"
 import { computed, ref, watchEffect } from "vue"
 import { storeToRefs } from "pinia"
 import { useRoute } from "vue-router"
@@ -568,6 +569,7 @@ const unrankedSummary = computed(() =>
 function gainClass(value: number | undefined): string {
   return (value ?? 0) >= 0 ? "text-emerald" : "text-danger"
 }
+const { t } = useI18n()
 </script>
 
 <template>
@@ -599,7 +601,7 @@ function gainClass(value: number | undefined): string {
             {{ tf.label }}
           </button>
           <button type="button" class="btn-secondary text-xs" :data-testid="tid('perf-controls-customize')" :disabled="props.loading" @click="openCustomize">
-            Customize
+            {{ t("perfTab.customize") }}
           </button>
         </div>
       </div>
@@ -620,30 +622,30 @@ function gainClass(value: number | undefined): string {
 
     <div class="card p-6">
       <div class="mb-3 flex items-center justify-between">
-        <h2 class="text-base font-semibold">Drawdown</h2>
+        <h2 class="text-base font-semibold">{{ t("perfTab.drawdown") }}</h2>
         <button type="button" class="text-sm font-medium text-accent-text hover:underline" @click="showCustomTimeframe = !showCustomTimeframe">
-          {{ showCustomTimeframe ? "Hide custom timeframe" : "Add custom timeframe" }}
+          {{ showCustomTimeframe ? t("perfTab.hideCustomTimeframe") : t("perfTab.addCustomTimeframe") }}
         </button>
       </div>
       <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="rounded-lg bg-surface-2 p-4">
-          <dt class="text-sm text-muted">Max Drawdown</dt>
+          <dt class="text-sm text-muted">{{ t("perfTab.maxDrawdown") }}</dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums text-danger" :data-testid="tid('performance-max-drawdown')">{{ formatPercent(maxDrawdownPercent, 2, true) }}</dd>
         </div>
         <div class="rounded-lg bg-surface-2 p-4">
-          <dt class="text-sm text-muted">Current Drawdown</dt>
+          <dt class="text-sm text-muted">{{ t("perfTab.currentDrawdown") }}</dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums text-danger" :data-testid="tid('performance-current-drawdown')">{{ formatPercent(currentDrawdownPercent, 2, true) }}</dd>
         </div>
       </dl>
       <p v-if="showCustomTimeframe" class="mt-3 text-sm text-muted">
-        Custom timeframe support is coming soon. Pick one of the built-in ranges above instead.
+        {{ t("perfTab.customTimeframeSoon") }}
       </p>
     </div>
 
     <div class="card p-6" :data-testid="tid('perf-returns')">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-base font-semibold">Returns Chart</h2>
-        <div class="flex items-center gap-1" role="group" aria-label="Returns period">
+        <h2 class="text-base font-semibold">{{ t("perfTab.returnsChart") }}</h2>
+        <div class="flex items-center gap-1" role="group" :aria-label="t('perfTab.returnsPeriod')">
           <button
             type="button"
             class="btn-secondary text-xs"
@@ -652,7 +654,7 @@ function gainClass(value: number | undefined): string {
             :data-testid="tid('perf-returns-mode-monthly')"
             @click="returnsMode = 'monthly'"
           >
-            Monthly
+            {{ t("perfTab.monthly") }}
           </button>
           <button
             type="button"
@@ -663,7 +665,7 @@ function gainClass(value: number | undefined): string {
             :data-testid="tid('perf-returns-mode-yearly')"
             @click="returnsMode = 'yearly'"
           >
-            Yearly
+            {{ t("perfTab.yearly") }}
           </button>
         </div>
       </div>
@@ -675,18 +677,18 @@ function gainClass(value: number | undefined): string {
         :series="monthlySeries"
         height="220"
       />
-      <p v-else-if="activeReturnsMode === 'monthly'" class="text-sm text-muted">No monthly data available.</p>
+      <p v-else-if="activeReturnsMode === 'monthly'" class="text-sm text-muted">{{ t("perfTab.noMonthlyData") }}</p>
 
       <div v-else :data-testid="tid('perf-returns-yearly')">
-        <p v-if="!yearlyRows.length" class="text-sm text-muted">No yearly data available.</p>
+        <p v-if="!yearlyRows.length" class="text-sm text-muted">{{ t("perfTab.noYearlyData") }}</p>
         <table v-else class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase tracking-wide text-muted dark:border-slate-700 dark:text-muted">
-              <th scope="col" class="py-2 pr-3 font-medium">Year</th>
-              <th scope="col" class="py-2 pr-3 text-right font-medium">TWR %</th>
-              <th scope="col" :class="benchmarkSymbol ? 'py-2 pr-3' : 'py-2'" class="text-right font-medium">Gain</th>
+              <th scope="col" class="py-2 pr-3 font-medium">{{ t("perfTab.colYear") }}</th>
+              <th scope="col" class="py-2 pr-3 text-right font-medium">{{ t("perfTab.colTwr") }}</th>
+              <th scope="col" :class="benchmarkSymbol ? 'py-2 pr-3' : 'py-2'" class="text-right font-medium">{{ t("perfTab.colGain") }}</th>
               <th v-if="benchmarkSymbol" scope="col" class="py-2 pl-3 text-right font-medium" :data-testid="tid('perf-returns-yearly-excess-header')">
-                <span class="text-xs font-normal normal-case">vs </span>
+                <span class="text-xs font-normal normal-case">{{ t("perfTab.vsBenchmark") + " " }}</span>
                 <router-link :to="researchRoute(benchmarkSymbol, route.fullPath)" class="inline-block align-middle">
                   <TickerBadge size="sm" align="right" :symbol="benchmarkSymbol" />
                 </router-link>
@@ -700,7 +702,7 @@ function gainClass(value: number | undefined): string {
               class="border-b border-border"
               :data-testid="`${tid('perf-returns-yearly-row')}-${row.year}`"
             >
-              <td class="py-2 pr-3 tabular-nums">{{ row.year }}<span v-if="row.isYtd" class="ml-1 text-xs text-muted dark:text-muted">YTD</span></td>
+              <td class="py-2 pr-3 tabular-nums">{{ row.year }}<span v-if="row.isYtd" class="ml-1 text-xs text-muted dark:text-muted">{{ t("perfTab.ytd") }}</span></td>
               <td class="py-2 pr-3 text-right tabular-nums" :class="signClass(row.twrPercent)" :data-testid="`${tid('perf-returns-yearly-twr')}-${row.year}`">{{ formatPercent(row.twrPercent, 2, true) }}</td>
               <td :class="[benchmarkSymbol ? 'pr-3' : '', 'py-2 text-right tabular-nums', signClass(row.gain)]" :data-testid="`${tid('perf-returns-yearly-gain')}-${row.year}`">{{ formatSignedCurrency(convert(row.gain), chartCcy) }}</td>
               <td v-if="benchmarkSymbol" class="py-2 pl-3 text-right tabular-nums" :class="signClass(excessPercent(row))" :data-testid="`${tid('perf-returns-yearly-excess')}-${row.year}`">{{ formatPercent(excessPercent(row), 2, true) }}</td>
@@ -711,17 +713,17 @@ function gainClass(value: number | undefined): string {
               <td class="py-2 pr-3 font-medium">Σ</td>
               <td class="py-2 pr-3 text-right tabular-nums font-medium" :data-testid="tid('perf-returns-yearly-total-product')">× {{ yearlyTotalsRow.compounded.toFixed(4) }}</td>
               <td :class="benchmarkSymbol ? 'py-2 pr-3' : 'py-2'" class="text-right tabular-nums font-medium" :data-testid="tid('perf-returns-yearly-total-gain')">{{ formatSignedCurrency(yearlyTotalsGain, chartCcy) }}</td>
-              <td v-if="benchmarkSymbol" class="py-2 pl-3 text-right text-xs text-muted dark:text-muted" :data-testid="tid('perf-returns-yearly-excess-total')">no total</td>
+              <td v-if="benchmarkSymbol" class="py-2 pl-3 text-right text-xs text-muted dark:text-muted" :data-testid="tid('perf-returns-yearly-excess-total')">{{ t("perfTab.noTotal") }}</td>
             </tr>
           </tfoot>
         </table>
         <p class="mt-2 text-xs text-muted">
-          Σ shows the compounded product, not the sum of yearly percentages.
+          {{ t("perfTab.compoundedNote") }}
         </p>
       </div>
 
       <p v-if="!yearlyAvailable" class="mt-2 text-xs text-muted" :data-testid="tid('perf-returns-yearly-hint')">
-        Yearly is available on the ALL timeframe only — a shorter window holds no full calendar year.
+        {{ t("perfTab.yearlyHint") }}
       </p>
     </div>
 
@@ -734,16 +736,16 @@ function gainClass(value: number | undefined): string {
       class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
       :data-testid="tid('perf-performers-unranked')"
     >
-      <p>Performers are ranked by unrealized P/L converted to {{ displayCurrency }}.</p>
+      <p>{{ t("perfTab.rankedBy", { ccy: displayCurrency }) }}</p>
       <p class="mt-1" :data-testid="tid('perf-performers-unranked-list')">
-        Not ranked — cannot be converted: {{ unrankedSummary }}
+        {{ t("perfTab.notRanked", { list: unrankedSummary }) }}
       </p>
     </div>
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
       <div class="card p-6">
-        <h2 class="mb-3 text-base font-semibold">Top Performers</h2>
-        <p v-if="!performers.top.length" class="text-sm text-muted">No open positions.</p>
+        <h2 class="mb-3 text-base font-semibold">{{ t("perfTab.topPerformers") }}</h2>
+        <p v-if="!performers.top.length" class="text-sm text-muted">{{ t("perfTab.noOpenPositions") }}</p>
         <ul v-else class="divide-y divide-slate-100 dark:divide-slate-800">
           <li
             v-for="p in performers.top"
@@ -782,8 +784,8 @@ function gainClass(value: number | undefined): string {
       </div>
 
       <div class="card p-6">
-        <h2 class="mb-3 text-base font-semibold">Bottom Performers</h2>
-        <p v-if="!performers.bottom.length" class="text-sm text-muted">No open positions.</p>
+        <h2 class="mb-3 text-base font-semibold">{{ t("perfTab.bottomPerformers") }}</h2>
+        <p v-if="!performers.bottom.length" class="text-sm text-muted">{{ t("perfTab.noOpenPositions") }}</p>
         <ul v-else class="divide-y divide-slate-100 dark:divide-slate-800">
           <li
             v-for="p in performers.bottom"
@@ -820,23 +822,23 @@ function gainClass(value: number | undefined): string {
   </div>
 
   <div v-if="customizeOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-16" @click.self="closeCustomize">
-    <div class="card w-full max-w-md p-6" role="dialog" aria-modal="true" aria-label="Chart controls">
+    <div class="card w-full max-w-md p-6" role="dialog" aria-modal="true" :aria-label="t('perfTab.chartControls')">
       <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-base font-semibold">Chart controls</h3>
-        <button type="button" class="btn-ghost px-2 py-1" aria-label="Close modal" @click="closeCustomize">✕</button>
+        <h3 class="text-base font-semibold">{{ t("perfTab.chartControls") }}</h3>
+        <button type="button" class="btn-ghost px-2 py-1" :aria-label="t('perfTab.closeModal')" @click="closeCustomize">✕</button>
       </div>
 
       <div class="space-y-5">
         <div>
           <div class="mb-2 flex items-center justify-between">
-            <p class="text-sm font-medium text-text dark:text-slate-300">Benchmarks</p>
+            <p class="text-sm font-medium text-text dark:text-slate-300">{{ t("perfTab.benchmarks") }}</p>
             <button
               type="button"
               class="text-sm font-medium text-accent-text hover:underline"
               :data-testid="tid('perf-controls-add-benchmark')"
               @click="showAddBenchmark = true"
             >
-              Add Custom
+              {{ t("perfTab.addCustom") }}
             </button>
           </div>
           <div class="space-y-2">
@@ -862,12 +864,12 @@ function gainClass(value: number | undefined): string {
             </label>
           </div>
           <div v-if="customDraftBenchmarks.length" class="mt-2 space-y-1">
-            <p class="text-xs font-medium text-muted">Custom</p>
+            <p class="text-xs font-medium text-muted">{{ t("perfTab.custom") }}</p>
             <div v-for="sym in customDraftBenchmarks" :key="sym" class="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-surface-2 dark:hover:bg-slate-800/50">
               <!-- §85.3 — no checkbox on this row, only a sibling Remove button,
                    so this is a clean wrap with no propagation to stop. -->
               <router-link :to="researchRoute(sym, route.fullPath)" class="text-sm text-text">{{ sym }}</router-link>
-              <button type="button" class="ml-2 text-xs text-red-500 hover:text-danger dark:hover:text-red-300" aria-label="Remove benchmark" @click="removeDraftBenchmark(sym)">Remove</button>
+              <button type="button" class="ml-2 text-xs text-red-500 hover:text-danger dark:hover:text-red-300" :aria-label="t('perfTab.removeBenchmark')" @click="removeDraftBenchmark(sym)">{{ t("perfTab.remove") }}</button>
             </div>
           </div>
           <p class="mt-3 text-xs text-muted" :data-testid="tid('perf-controls-benchmarks')">
@@ -876,7 +878,7 @@ function gainClass(value: number | undefined): string {
         </div>
 
         <div>
-          <p class="mb-2 text-sm font-medium text-text dark:text-slate-300">Positions</p>
+          <p class="mb-2 text-sm font-medium text-text dark:text-slate-300">{{ t("perfTab.positions") }}</p>
           <div class="rounded-lg bg-surface-2 px-3 py-2 text-sm text-text dark:text-slate-300">
             {{ props.positions.length ? `${props.positions.length} selected` : "All selected" }}
           </div>
@@ -885,10 +887,10 @@ function gainClass(value: number | undefined): string {
 
       <div class="mt-6 flex justify-end gap-2">
         <button type="button" class="btn-ghost" @click="closeCustomize">Cancel</button>
-        <button type="button" class="btn-primary" @click="applyCustomize">Apply</button>
+        <button type="button" class="btn-primary" @click="applyCustomize">{{ t("perfTab.apply") }}</button>
       </div>
     </div>
   </div>
 
-  <InstrumentSearchModal :open="showAddBenchmark" mode="add" title="Add Custom Benchmark" @close="showAddBenchmark = false" @add="addBenchmark" />
+  <InstrumentSearchModal :open="showAddBenchmark" mode="add" :title="t('perfTab.addCustomBenchmark')" @close="showAddBenchmark = false" @add="addBenchmark" />
 </template>

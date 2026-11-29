@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { useAuthStore } from "@/stores/auth"
 import { createAuthorizationUrl } from "@/auth/pkce"
@@ -7,6 +8,7 @@ import { getOidcConfig, isPasswordLoginEnabled } from "@/runtime-config"
 
 const auth = useAuthStore()
 const router = useRouter()
+const { t } = useI18n()
 
 const oidc = getOidcConfig()
 const OIDC_ISSUER = oidc.issuerUrl
@@ -52,16 +54,16 @@ async function startOidcLogin() {
   <div class="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/50">
     <header class="flex items-center justify-between px-6 py-4">
       <div class="flex items-center gap-2">
-        <img src="/favicon.svg" alt="Portfoliost" class="h-8 w-8" />
-        <span class="text-xl font-semibold text-slate-900 dark:text-slate-100">Portfoliost</span>
+        <img src="/favicon.svg" :alt="t('auth.brand')" class="h-8 w-8" />
+        <span class="text-xl font-semibold text-slate-900 dark:text-slate-100">{{ t("auth.brand") }}</span>
       </div>
-      <span class="text-sm text-slate-500 dark:text-slate-400">Investment portfolio tracking</span>
+      <span class="text-sm text-slate-500 dark:text-slate-400">{{ t("auth.tagline") }}</span>
     </header>
 
     <main class="flex flex-1 items-center justify-center px-4">
       <div class="card w-full max-w-md p-8">
-        <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">Welcome Back</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Sign in to your account</p>
+        <h1 class="text-2xl font-semibold text-slate-900 dark:text-slate-100">{{ t("auth.welcome") }}</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t("auth.subtitle") }}</p>
 
         <div class="mt-6 space-y-4">
           <button
@@ -72,7 +74,7 @@ async function startOidcLogin() {
             data-testid="oidc-signin"
             @click="startOidcLogin"
           >
-            Sign in with Passkey
+            {{ t("auth.passkey") }}
           </button>
 
           <template v-if="passwordLoginEnabled">
@@ -81,31 +83,31 @@ async function startOidcLogin() {
                 <div class="w-full border-t border-slate-200 dark:border-slate-700"></div>
               </div>
               <div class="relative flex justify-center text-sm">
-                <span class="bg-white px-2 text-slate-500 dark:bg-slate-800 dark:text-slate-400">or</span>
+                <span class="bg-white px-2 text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t("auth.or") }}</span>
               </div>
             </div>
 
             <form @submit.prevent="submit" class="space-y-4">
               <div>
-                <label class="label" for="email">Email Address *</label>
+                <label class="label" for="email">{{ t("auth.emailLabel") }}</label>
                 <input
                   id="email"
                   v-model="email"
                   type="email"
                   class="input"
-                  placeholder="Enter your email"
+                  :placeholder="t('auth.emailPlaceholder')"
                   autocomplete="email"
                   data-testid="email"
                 />
               </div>
               <div>
-                <label class="label" for="password">Password *</label>
+                <label class="label" for="password">{{ t("auth.passwordLabel") }}</label>
                 <input
                   id="password"
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   class="input"
-                  placeholder="Enter your password"
+                  :placeholder="t('auth.passwordPlaceholder')"
                   autocomplete="current-password"
                   data-testid="password"
                 />
@@ -114,9 +116,9 @@ async function startOidcLogin() {
               <div class="flex items-center justify-between">
                 <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                   <input v-model="rememberMe" type="checkbox" class="h-4 w-4 rounded border-slate-300 dark:border-slate-600" />
-                  Remember me
+                  {{ t("auth.rememberMe") }}
                 </label>
-                <a href="#" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">Forgot password?</a>
+                <a href="#" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">{{ t("auth.forgotPassword") }}</a>
               </div>
 
               <button
@@ -126,12 +128,12 @@ async function startOidcLogin() {
                 data-testid="signin"
               >
                 <span v-if="auth.loading" class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
-                {{ auth.loading ? "Signing in..." : "Sign In" }}
+                {{ auth.loading ? t("auth.signingIn") : t("auth.signIn") }}
               </button>
             </form>
 
             <p class="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Don't have an account? <a href="#" class="text-blue-600 dark:text-blue-400 hover:underline">Create one</a>
+              {{ t("auth.noAccount") }} <a href="#" class="text-blue-600 dark:text-blue-400 hover:underline">{{ t("auth.createOne") }}</a>
             </p>
           </template>
 

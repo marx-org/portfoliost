@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import { formatCurrency } from "../utils/format"
 
@@ -23,6 +24,7 @@ const showConverted = computed(
     props.convertedFees != null &&
     !Number.isNaN(props.convertedFees),
 )
+const { t } = useI18n()
 </script>
 
 <template>
@@ -32,10 +34,10 @@ const showConverted = computed(
       <span
         v-if="isCustom"
         class="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
-        :title="`Custom exchange rate applied (${props.feeCurrency ?? ''})`"
+        :title="t('fieldsExtra.customFxTitle', { ccy: props.feeCurrency ?? '' })"
         data-testid="custom-fx-badge"
       >
-        custom fx
+        {{ t("fieldsExtra.customFx") }}
       </span>
     </span>
     <span

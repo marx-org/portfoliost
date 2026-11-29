@@ -28,6 +28,7 @@ export interface AllocationSlice {
  * Allocation page both mount this, so the presentation and the weight maths
  * live in one place — no parallel allocation function.
  */
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import { withSharedChart } from "@/utils/chartOptions"
 import { formatCurrency, formatPercent } from "@/utils/format"
@@ -90,6 +91,7 @@ const donutOptions = computed(() => withSharedChart({
   tooltip: { y: { formatter: (v: number) => formatCurrency(v, props.currency) } },
 }))
 const donutSeries = computed(() => sectorSlices.value.map((s) => s.value))
+const { t } = useI18n()
 </script>
 
 <template>
@@ -99,25 +101,25 @@ const donutSeries = computed(() => sectorSlices.value.map((s) => s.value))
       :class="showSectorDonut ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'"
     >
       <div v-if="showSectorDonut" class="card p-6" :data-testid="`${testid}-donut`">
-        <h2 class="mb-2 text-base font-semibold">By Sector</h2>
+        <h2 class="mb-2 text-base font-semibold">{{ t("allocation.bySector") }}</h2>
         <component :is="'apexchart'" v-if="donutSeries.length" :options="donutOptions" :series="donutSeries" />
-        <p v-else class="text-sm text-muted">No allocation data.</p>
+        <p v-else class="text-sm text-muted">{{ t("allocation.noData") }}</p>
       </div>
       <component
         :is="collapsibleTables ? CollapsibleSection : 'div'"
         class="card overflow-hidden"
         :data-testid="`${testid}-by-sector`"
-        :title="collapsibleTables ? 'Sector Weights' : undefined"
+        :title="collapsibleTables ? t('allocation.sectorWeights') : undefined"
       >
         <div v-if="!collapsibleTables" class="border-b border-border px-5 py-3">
-          <h2 class="text-base font-semibold">Sector Weights</h2>
+          <h2 class="text-base font-semibold">{{ t("allocation.sectorWeights") }}</h2>
         </div>
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border text-left text-xs uppercase text-muted">
-              <th class="px-5 py-2.5 font-medium">Sector</th>
-              <th class="px-5 py-2.5 text-right font-medium">Value</th>
-              <th class="px-5 py-2.5 text-right font-medium">Weight</th>
+              <th class="px-5 py-2.5 font-medium">{{ t("allocation.colSector") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("allocation.colValue") }}</th>
+              <th class="px-5 py-2.5 text-right font-medium">{{ t("allocation.colWeight") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -136,10 +138,10 @@ const donutSeries = computed(() => sectorSlices.value.map((s) => s.value))
         :is="collapsibleTables ? CollapsibleSection : 'div'"
         class="card overflow-hidden"
         :data-testid="`${testid}-by-asset-type`"
-        :title="collapsibleTables ? 'By Asset Type' : undefined"
+        :title="collapsibleTables ? t('allocation.byAssetType') : undefined"
       >
         <div v-if="!collapsibleTables" class="border-b border-border px-5 py-3">
-          <h2 class="text-base font-semibold">By Asset Type</h2>
+          <h2 class="text-base font-semibold">{{ t("allocation.byAssetType") }}</h2>
         </div>
         <table class="w-full text-sm">
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -155,10 +157,10 @@ const donutSeries = computed(() => sectorSlices.value.map((s) => s.value))
         :is="collapsibleTables ? CollapsibleSection : 'div'"
         class="card overflow-hidden"
         :data-testid="`${testid}-by-currency`"
-        :title="collapsibleTables ? 'By Currency' : undefined"
+        :title="collapsibleTables ? t('allocation.byCurrency') : undefined"
       >
         <div v-if="!collapsibleTables" class="border-b border-border px-5 py-3">
-          <h2 class="text-base font-semibold">By Currency</h2>
+          <h2 class="text-base font-semibold">{{ t("allocation.byCurrency") }}</h2>
         </div>
         <table class="w-full text-sm">
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">

@@ -4,6 +4,7 @@
  * Point shaping (e.g. `balance > 0` filters) stays in the parent — the
  * component renders exactly the points it gets.
  */
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import { formatDate } from "@/utils/format"
 import { withSharedChart } from "@/utils/chartOptions"
@@ -22,7 +23,7 @@ const emit = defineEmits<{ recompute: [] }>()
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "area" as const, height: props.height, toolbar: { show: false } },
   colors: ["var(--emerald)"],
-  series: [{ name: "Balance", data: props.points.map((p) => p.balance) }],
+  series: [{ name: t("chartSeries.balance"), data: props.points.map((p) => p.balance) }],
   xaxis: { categories: props.points.map((p) => formatDate(p.date)), labels: { show: false } },
   stroke: { curve: "smooth" as const, width: 2, fill: { type: "solid" as const } },
   dataLabels: { enabled: false },
@@ -33,6 +34,7 @@ const chartOptions = computed(() => withSharedChart({
 }))
 
 defineExpose({ chartOptions })
+const { t } = useI18n()
 </script>
 
 <template>
@@ -46,10 +48,10 @@ defineExpose({ chartOptions })
         :disabled="busy"
         @click="emit('recompute')"
       >
-        Recompute
+        {{ t("chartSeries.recompute") }}
       </button>
     </div>
     <component :is="'apexchart'" v-if="points.length" :options="chartOptions" :series="chartOptions.series" />
-    <p v-else class="text-sm text-muted">No balance history available.</p>
+    <p v-else class="text-sm text-muted">{{ t("chartSeries.noBalanceHistory") }}</p>
   </div>
 </template>

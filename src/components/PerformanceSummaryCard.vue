@@ -13,6 +13,7 @@
  * it means and how it is calculated. Withheld rates show the reason, never a
  * confident 0.
  */
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import type { PortfolioAnalytics } from "@/api/types"
 import { formatPercent, formatSignedCurrency } from "@/utils/format"
@@ -83,9 +84,9 @@ function signClass(v: number | null | undefined): string {
 
 /** Plain-language rendering of the contract's withheld reasons. */
 function withheldText(reason: string | null | undefined): string {
-  if (reason === "insufficient_history") return "not enough history yet"
-  if (reason === "invalid_data") return "history contains gaps"
-  return "not available"
+  if (reason === "insufficient_history") return t("perf.withheldNoHistory")
+  if (reason === "invalid_data") return t("perf.withheldGaps")
+  return t("perf.withheldNA")
 }
 
 const twrPa = computed(() => perf.value?.annualizedReturn ?? null)
@@ -93,49 +94,50 @@ const twrPaWithheld = computed(() => perf.value?.annualizedReturnWithheldReason 
 const mwr = computed(() => perf.value?.moneyWeightedReturn ?? null)
 const xirr = computed(() => perf.value?.xirr ?? null)
 const xirrWithheld = computed(() => perf.value?.xirrWithheldReason ?? null)
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="card p-6" :data-testid="tid('root')">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-base font-semibold">Performance summary</h2>
+      <h2 class="text-base font-semibold">{{ t("perf.summaryTitle") }}</h2>
       <p
         v-if="fxCaveat"
         class="rounded-lg bg-surface-2 px-3 py-1.5 text-xs text-muted dark:bg-slate-800/50 dark:text-muted"
         :data-testid="tid('fx-caveat')"
       >
-        Constant currency: totals converted at today's rate across the whole history.
+        {{ t("perf.fxCaveat") }}
       </p>
     </div>
 
     <!-- Value -->
     <section class="mb-5" :data-testid="tid('group-value')">
-      <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted dark:text-muted">Value</h3>
+      <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted dark:text-muted">{{ t("perf.groupValue") }}</h3>
       <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Total value
+            {{ t("perf.totalValue") }}
             <InfoTip :text="tips.total_value" :testid="tid('tip-total-value')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :data-testid="tid('total-value')">{{ money(perf?.totalValue) }}</dd>
         </div>
         <div v-if="showInvested" class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Total invested
+            {{ t("perf.totalInvested") }}
             <InfoTip :text="tips.total_invested" :testid="tid('tip-total-invested')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :data-testid="tid('total-invested')">{{ money(perf?.capitalBasis) }}</dd>
         </div>
         <div v-if="instrumentsValue != null" class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Instruments
+            {{ t("perf.instruments") }}
             <InfoTip :text="tips.instruments" :testid="tid('tip-instruments')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :data-testid="tid('instruments')">{{ money(instrumentsValue) }}</dd>
         </div>
         <div v-if="cashValue != null" class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Cash
+            {{ t("perf.cash") }}
             <InfoTip :text="tips.cash" :testid="tid('tip-cash')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :data-testid="tid('cash')">{{ money(cashValue) }}</dd>
@@ -145,11 +147,11 @@ const xirrWithheld = computed(() => perf.value?.xirrWithheldReason ?? null)
 
     <!-- Return -->
     <section class="mb-5" :data-testid="tid('group-return')">
-      <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted dark:text-muted">Return</h3>
+      <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted dark:text-muted">{{ t("perf.groupReturn") }}</h3>
       <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Net gain
+            {{ t("perf.netGain") }}
             <InfoTip :text="tips.net_gain" :testid="tid('tip-net-gain')" />
           </dt>
           <dd class="mt-1 flex flex-wrap items-baseline gap-2">
@@ -159,21 +161,21 @@ const xirrWithheld = computed(() => perf.value?.xirrWithheldReason ?? null)
         </div>
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Realized P/L
+            {{ t("perf.realized") }}
             <InfoTip :text="tips.realized" :testid="tid('tip-realized')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :class="signClass(perf?.realizedGains)" :data-testid="tid('realized')">{{ money(perf?.realizedGains) }}</dd>
         </div>
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Unrealized P/L
+            {{ t("perf.unrealized") }}
             <InfoTip :text="tips.unrealized" :testid="tid('tip-unrealized')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :class="signClass(perf?.unrealizedGains)" :data-testid="tid('unrealized')">{{ money(perf?.unrealizedGains) }}</dd>
         </div>
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            Income
+            {{ t("perf.income") }}
             <InfoTip :text="tips.income" :testid="tid('tip-income')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :class="signClass(perf?.income)" :data-testid="tid('income')">{{ money(perf?.income) }}</dd>
@@ -183,11 +185,11 @@ const xirrWithheld = computed(() => perf.value?.xirrWithheldReason ?? null)
 
     <!-- Rates -->
     <section :data-testid="tid('group-rates')">
-      <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted dark:text-muted">Rates</h3>
+      <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted dark:text-muted">{{ t("perf.groupRates") }}</h3>
       <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            TWR p.a.
+            {{ t("perf.twrPa") }}
             <InfoTip :text="tips.twr" :testid="tid('tip-twr')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :class="signClass(twrPa)" :data-testid="tid('twr')">{{ pct(twrPa) }}</dd>
@@ -195,14 +197,14 @@ const xirrWithheld = computed(() => perf.value?.xirrWithheldReason ?? null)
         </div>
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            MWR
+            {{ t("perf.mwr") }}
             <InfoTip :text="tips.mwr" :testid="tid('tip-mwr')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :class="signClass(mwr)" :data-testid="tid('mwr')">{{ pct(mwr) }}</dd>
         </div>
         <div class="rounded-lg bg-surface-2 p-4 dark:bg-slate-800/50">
           <dt class="flex items-center gap-1 text-sm text-muted">
-            XIRR
+            {{ t("perf.xirr") }}
             <InfoTip :text="tips.xirr" :testid="tid('tip-xirr')" />
           </dt>
           <dd class="mt-1 text-xl font-semibold tabular-nums" :class="signClass(xirr)" :data-testid="tid('xirr')">{{ pct(xirr) }}</dd>

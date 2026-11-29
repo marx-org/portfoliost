@@ -5,6 +5,7 @@
  * benchmark overlay. The cumulative TWR/MWR/simple columns in the payload are
  * return statistics — they do NOT drive the equity lines.
  */
+import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import { formatCompactCurrency, formatCurrency } from "@/utils/format"
 import { axisTitle, chartTitle, withSharedChart } from "@/utils/chartOptions"
@@ -89,9 +90,9 @@ const hasOptions = computed(() => props.showOverlays && props.timeSeries.some((p
 /** Informative overlays (never added to value): capital basis, cumulative
  *  income and cumulative options. Off unless the caller opts in. */
 const overlays = computed(() => [
-  ...(hasCapitalBasis.value ? [{ name: "Capital basis", color: "#94a3b8", field: "capitalBasis" as const }] : []),
-  ...(hasIncome.value ? [{ name: "Cumulative income", color: "#10b981", field: "cumulativeIncome" as const }] : []),
-  ...(hasOptions.value ? [{ name: "Cumulative options", color: "#f59e0b", field: "cumulativeOptions" as const }] : []),
+  ...(hasCapitalBasis.value ? [{ name: t("chartSeries.capitalBasis"), color: "#94a3b8", field: "capitalBasis" as const }] : []),
+  ...(hasIncome.value ? [{ name: t("chartSeries.cumulativeIncome"), color: "#10b981", field: "cumulativeIncome" as const }] : []),
+  ...(hasOptions.value ? [{ name: t("chartSeries.cumulativeOptions"), color: "#f59e0b", field: "cumulativeOptions" as const }] : []),
 ])
 
 // §63.8 / §72.30 — TWO different claims, and the component says the one that is
@@ -159,13 +160,15 @@ const gapMessage = computed(() => {
   if (heldGapCount.value > 0) {
     const n = heldGapCount.value
     const amt = unpricedAmount.value
-    return `Value excludes ${n} position${n === 1 ? "" : "s"} with no price history yet${amt ? ` — ${amt} withheld` : ""}. Total is a partial sum.`
+    return amt
+      ? t("chartSeries.valueExcludesWithAmount", { count: n, amount: amt })
+      : t("chartSeries.valueExcludes", { count: n })
   }
   if (historyGapCount.value > 0) {
     const amt = unpricedAmount.value
-    if (amt) return `${amt} of this chart is missing — those points are partial sums. The latest value is complete.`
+    if (amt) return t("chartSeries.historyAmount", { amount: amt })
     const n = historyGapCount.value
-    return `Earlier in this period, ${n} position${n === 1 ? " was" : "s were"} held with no price history — those points are partial sums. The latest value is complete.`
+    return t("chartSeries.historyCount", { count: n })
   }
   return ""
 })
@@ -203,10 +206,10 @@ function buildChartOptions() {
   // Series slots: 0 = Portfolio, 1 = Invested (optional), then the informative
   // overlays, then benchmarks. Every slot is in the same display currency.
   const valueSeriesNames = [
-    "Portfolio",
-    ...(hasInv ? ["Invested"] : []),
+    t("chartSeries.portfolio"),
+    ...(hasInv ? [t("chartSeries.invested")] : []),
     ...ov.map((o) => o.name),
-    ...benchmarks.map((b) => b.name || b.symbol || "Benchmark"),
+    ...benchmarks.map((b) => b.name || b.symbol || t("chartSeries.benchmark")),
   ]
   return {
     chart: { type: "line" as const, toolbar: { show: false }, zoom: { enabled: false } },
@@ -266,16 +269,16 @@ const chartOptions = computed(() => {
 const seriesData = computed(() => {
   const benchmarks = props.benchmarks ?? []
   return [
-    { name: "Portfolio", data: props.timeSeries.map(toPoint) },
+    { name: t("chartSeries.portfolio"), data: props.timeSeries.map(toPoint) },
     ...(hasInvested.value
-      ? [{ name: "Invested", data: props.timeSeries.map((p) => [new Date(p.date ?? "").getTime(), p.invested ?? 0]) }]
+      ? [{ name: t("chartSeries.invested"), data: props.timeSeries.map((p) => [new Date(p.date ?? "").getTime(), p.invested ?? 0]) }]
       : []),
     ...overlays.value.map((o) => ({
       name: o.name,
       data: props.timeSeries.map((p) => [new Date(p.date ?? "").getTime(), (p[o.field] as number | null | undefined) ?? 0]),
     })),
     ...benchmarks.map((b) => ({
-      name: b.name || b.symbol || "Benchmark",
+      name: b.name || b.symbol || t("chartSeries.benchmark"),
       data: (b.absoluteTimeSeries ?? []).map(toPoint),
     })),
   ]
@@ -301,7 +304,7 @@ const chartKey = computed(() => {
     props.yaxisTitle,
     hasInvested.value ? "inv" : "",
     overlays.value.map((o) => `${o.name}:${(props.timeSeries.at(-1)?.[o.field] as number | null | undefined) ?? ""}`).join(","),
-    benchmarks.map((b) => b.name || b.symbol || "Benchmark").join(","),
+    benchmarks.map((b) => b.name || b.symbol || t("chartSeries.benchmark")).join(","),
     `${props.timeSeries.length}|${(props.timeSeries[0]?.value ?? "").toString()}|${tail(props.timeSeries)}|${(props.timeSeries.at(-1)?.invested ?? "").toString()}`,
     ...benchmarks.map((b) => `${(b.absoluteTimeSeries ?? []).length}|${tail(b.absoluteTimeSeries)}`),
   ].join("~")
@@ -311,6 +314,7 @@ const chartKey = computed(() => {
 const options = computed(() => ({ ...chartOptions.value, series: seriesData.value }))
 
 defineExpose({ options, chartOptions, seriesData })
+const { t } = useI18n()
 </script>
 
 <template>
@@ -324,7 +328,7 @@ defineExpose({ options, chartOptions, seriesData })
         :disabled="loading || recomputing"
         @click="emit('recompute')"
       >
-        {{ recomputing ? "Recomputing..." : "Recompute" }}
+        {{ recomputing ? t("chartSeries.recomputing") : t("chartSeries.recompute") }}
       </button>
     </div>
     <div
@@ -332,14 +336,14 @@ defineExpose({ options, chartOptions, seriesData })
       :class="{ 'pointer-events-none select-none opacity-50': recomputing }"
     >
       <component :is="'apexchart'" :key="chartKey" v-if="timeSeries.length" :options="chartOptions" :series="seriesData" :height="height" />
-      <p v-else class="text-sm text-muted">No analytics available.</p>
+      <p v-else class="text-sm text-muted">{{ t("chartSeries.noAnalytics") }}</p>
       <div v-if="loading" class="absolute inset-0 flex items-center justify-center rounded-lg bg-white/70 dark:bg-slate-900/70">
-        <span class="text-sm font-medium text-muted">Refreshing...</span>
+        <span class="text-sm font-medium text-muted">{{ t("chartSeries.refreshing") }}</span>
       </div>
       <!-- §63.8 — gray-out overlay while a recompute/backfill is in flight -->
       <div v-if="recomputing" class="absolute inset-0 flex items-center justify-center rounded-lg bg-white/40 dark:bg-slate-900/40">
         <span class="text-sm font-medium text-muted" data-testid="portfolio-chart-recomputing-overlay">
-          Recomputing — please wait…
+          {{ t("chartSeries.recomputing") }}
         </span>
       </div>
     </div>
@@ -348,7 +352,7 @@ defineExpose({ options, chartOptions, seriesData })
       {{ gapMessage }}
     </p>
     <p v-if="backfillPending" class="mt-2 text-xs text-muted">
-      Historical data is loading, chart will update in a moment.
+      {{ t("chartSeries.historyLoading") }}
     </p>
   </div>
 </template>
