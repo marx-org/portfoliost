@@ -38,8 +38,8 @@ test("new dividend card opens on snapshot with the eleven-tab strip", async ({ p
     await expect(tabs.getByRole("link", { name: label, exact: true })).toBeVisible()
   }
 
-  // Honest empty state, no fabricated figures.
-  await expect(page.getByText("This section is not available yet.")).toBeVisible()
+  // Snapshot is a real panel now; review/safety/valuation stay honest.
+  await expect(page.getByText("Not reviewed")).toBeVisible()
 
   await tabs.getByRole("link", { name: "Valuation", exact: true }).click()
   await expect(page).toHaveURL(/\/en\/research\/AAPL\/dividends\/valuation/)
@@ -78,4 +78,26 @@ test("from context survives the legacy redirect", async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/research\/AAPL\/general\/overview/)
   await expect(page).toHaveURL(/from=\/en\/investments\/transactions/)
   await expect(page.getByTestId("research-back")).toHaveAttribute("href", "/en/investments/transactions")
+})
+
+test("snapshot shows honest unavailable review/safety/valuation without a red banner", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/snapshot")
+  await expect(page.getByText("Not reviewed")).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText("Not available").first()).toBeVisible({ timeout: 15000 })
+  // A profile/quote miss is coverage, not an error — no red banner.
+  await expect(page.locator(".bg-red-50")).toHaveCount(0)
+})
+
+test("what changed shows an honest empty panel with no prior review", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/what-changed")
+  await expect(page.getByText("Not reviewed")).toBeVisible({ timeout: 15000 })
+})
+
+test("snapshot evidence links open the target tab", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/snapshot")
+  await page.getByRole("link", { name: "Safety rating" }).click()
+  await expect(page).toHaveURL(/\/en\/research\/AAPL\/dividends\/financial-overview/)
 })
