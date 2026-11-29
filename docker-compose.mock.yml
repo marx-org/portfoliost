@@ -1,0 +1,16 @@
+# §294/§230 — isolated mock acceptance override.
+#
+# Points the gateway's instruments/news/logos upstreams at the example-service
+# mock so the SPA is served the original virtual dividend-research data over
+# real HTTP (no interception, no production data). Use only for the mock
+# acceptance run, then restore the default stack:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.mock.yml up -d gateway
+#   npx playwright test research-dividend-mock.spec.ts
+#   docker compose up -d gateway   # back to the real instruments backend
+services:
+  gateway:
+    environment:
+      API_INSTRUMENTS_URL: http://example-service-mock:4010
+      API_NEWS_URL: http://example-service-mock:4010
+      API_LOGOS_URL: http://example-service-mock:4010
