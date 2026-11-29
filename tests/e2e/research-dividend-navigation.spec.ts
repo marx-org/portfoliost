@@ -167,7 +167,7 @@ test("valuation keeps signals distinct and opens the DCF/DDM workbench", async (
   await expect(page.getByText("Valuation evidence")).toBeVisible({ timeout: 15000 })
   await expect(page.locator('[data-testid="dividend-quality-score"]')).toBeVisible()
 
-  await page.getByRole("button", { name: "Valuation workbench" }).click()
+  await page.getByRole("button", { name: "Quick scenario" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText("Calculations are not available yet.")).toBeVisible()
@@ -177,4 +177,20 @@ test("valuation keeps signals distinct and opens the DCF/DDM workbench", async (
   await expect(dialog.getByText(/positive, finite per-share baseline/)).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
+})
+
+test("valuation workbench exposes three scenarios, five methods and a forecast grid", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/research/AAPL/dividends/valuation")
+  await page.getByRole("button", { name: "Valuation workbench" }).click()
+  const wb = page.locator('[data-testid="valuation-workbench"]')
+  await expect(wb).toBeVisible({ timeout: 15000 })
+  await expect(wb.locator('[data-testid="forecast-grid"] tbody tr')).toHaveCount(5)
+  for (const name of ["Optimistic", "Base", "Pessimistic"]) {
+    await expect(wb.getByRole("button", { name, exact: true })).toBeVisible()
+  }
+  for (const name of ["Cash-flow DCF", "DDM", "Discounted earnings", "P/E exit", "P/S exit"]) {
+    await expect(wb.getByRole("button", { name, exact: true })).toBeVisible()
+  }
+  await expect(wb.getByRole("button", { name: "Export CSV" })).toBeVisible()
 })
