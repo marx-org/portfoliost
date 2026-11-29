@@ -410,6 +410,10 @@ test("re-layout restores the canonical arrangement after a manual move", async (
 
   const external = laneNode(page, "external-services")
   const before = await laneBox(external)
+  // Compare the node's flow-space transform, not screen coords: `fitView` after
+  // re-layout can change the viewport transform, which used to make this flake
+  // in slower CI even though the canonical position was restored.
+  const beforeTransform = await external.evaluate((e) => (e as HTMLElement).style.transform)
 
   const header = external.locator(".topo-lane__header")
   const hb = (await header.boundingBox())!
@@ -421,14 +425,11 @@ test("re-layout restores the canonical arrangement after a manual move", async (
   expect(Math.abs(afterDrag.x - before.x)).toBeGreaterThan(40)
 
   await page.getByTestId("topo-relayout").click()
-  // The re-layout is reactive and can take a frame to settle (slower CI);
-  // poll instead of reading the box the instant after the click.
+  // The re-layout is reactive and can take a frame to settle (slower CI); poll
+  // the flow-space transform until it matches the canonical position.
   await expect
-    .poll(async () => {
-      const r = await laneBox(external)
-      return Math.abs(r.x - before.x) < 2 && Math.abs(r.y - before.y) < 2
-    }, { timeout: 5000 })
-    .toBe(true)
+    .poll(() => external.evaluate((e) => (e as HTMLElement).style.transform), { timeout: 15000 })
+    .toBe(beforeTransform)
 })
 
 test("moved lanes persist across a reload", async ({ page }) => {
