@@ -64,10 +64,10 @@ test("a chip links to its symbol's research page and comes back (§85.4)", async
 
   // The chip's symbol + name is the link; its Remove button is not.
   const chipLink = page.getByTestId("stock-chip").first().locator("a")
-  await expect(chipLink).toHaveAttribute("href", /\/en\/research\/[A-Z0-9.-]+\/overview/)
+  await expect(chipLink).toHaveAttribute("href", /\/en\/research\/[A-Z0-9.-]+\/general\/overview/)
 
   await chipLink.click()
-  await expect(page).toHaveURL(/\/en\/research\/[A-Z0-9.-]+\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/[A-Z0-9.-]+\/general\/overview/)
 
   // "Go back" returns to the charting research page, not to /en/investments.
   await page.getByTestId("research-back").click()

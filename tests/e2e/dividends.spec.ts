@@ -119,9 +119,9 @@ test("record dividend nets the wallet and populates Dividends + Transactions Tax
   // the link and only coming back proves `from` was carried.
   const divPath = `/en/portfolios/${pid}/dividends`
   const researchLink = drow.locator("a[href^='/en/research/']")
-  await expect(researchLink).toHaveAttribute("href", "/en/research/AAPL/overview?from=/en/portfolios/" + pid + "/dividends")
+  await expect(researchLink).toHaveAttribute("href", "/en/research/AAPL/general/overview?from=/en/portfolios/" + pid + "/dividends")
   await researchLink.click()
-  await expect(page).toHaveURL(/\/en\/research\/AAPL\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/AAPL\/general\/overview/)
   await page.getByTestId("research-back").click()
   await expect(page).toHaveURL(new RegExp(`${divPath}$`))
 

@@ -68,7 +68,7 @@ test("portfolio detail shows tabbed sections and positions", async ({ page }) =>
 
   await tabs.getByRole("link", { name: "Holdings" }).click()
   await page.getByRole("link", { name: "META" }).click()
-  await expect(page).toHaveURL(/\/en\/research\/META\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/META\/general\/overview/)
 })
 
 test("portfolio entry fetches holdings once and defers analytics until Performance", async ({ page }) => {
@@ -239,7 +239,7 @@ test("position actions menu: buy updates quantity, research navigates, remove is
   // No `(\.US)?` here any more: the holdings row's "Research" item always passed
   // the symbol verbatim, and §85.7 removed the one dialog that suffixed, so the
   // URL is now the honest symbol and this asserts that exactly.
-  await expect(page).toHaveURL(new RegExp(`/en/research/${targetSymbol}/overview`))
+  await expect(page).toHaveURL(new RegExp(`/en/research/${targetSymbol}/general/overview`))
 
   await page.goBack()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
@@ -586,7 +586,7 @@ test("portfolio calendar tab renders the month grid over holdings events", async
   if (hasChip) {
     const chip = chips.first()
     await expect(chip).toHaveText(/^[A-Z0-9.]+ (Meeting|Ex-date|Payment)(: .+)?$/)
-    await expect(chip).toHaveAttribute("href", /\/en\/research\/[^/]+\/overview/)
+    await expect(chip).toHaveAttribute("href", /\/en\/research\/[^/]+\/general\/overview/)
   } else {
     for (let i = 0; i < 5; i++) {
       await page.getByTestId("pf-cal-prev-month").click()

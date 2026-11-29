@@ -366,7 +366,7 @@ test.describe.serial("consolidated holdings (§142)", () => {
     const row = page.getByTestId("holdings-row").filter({ hasText: NAME_A }).first()
     await row.getByRole("button", { name: "Position actions" }).click()
     await page.getByRole("button", { name: "Research" }).click()
-    await expect(page).toHaveURL(/\/en\/research\/MSFT\/overview\?from=\/en\/investments\/holdings/)
+    await expect(page).toHaveURL(/\/en\/research\/MSFT\/general\/overview\?from=\/en\/investments\/holdings/)
 
     await openHoldings(page, "MSFT")
     const row2 = page.getByTestId("holdings-row").filter({ hasText: NAME_A }).first()

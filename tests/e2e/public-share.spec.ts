@@ -41,7 +41,7 @@ test("a shared portfolio's holding links to research and comes back to the share
   const link = page.locator('table a[href*="/en/research/"]').first()
   await expect(link).toBeVisible()
   // The `from` is the share page — this is the §85.1 prefix at work.
-  await expect(link).toHaveAttribute("href", /\/en\/research\/[A-Z0-9.-]+\/overview\?from=\/public\/portfolio\//)
+  await expect(link).toHaveAttribute("href", /\/en\/research\/[A-Z0-9.-]+\/general\/overview\?from=\/public\/portfolio\//)
 
   // The research route is `meta: { requiresAuth: true }`, so a logged-out
   // visitor is sent to login rather than to the page. That is the accepted
@@ -54,7 +54,7 @@ test("a shared portfolio's holding links to research and comes back to the share
   await login(page)
   await page.goto(`/public/portfolio/${shareId}`)
   await page.locator('table a[href*="/en/research/"]').first().click()
-  await expect(page).toHaveURL(/\/en\/research\/[A-Z0-9.-]+\/overview/)
+  await expect(page).toHaveURL(/\/en\/research\/[A-Z0-9.-]+\/general\/overview/)
 
   await page.getByTestId("research-back").click()
   await expect(page).toHaveURL(new RegExp(`/public/portfolio/${shareId}`))
