@@ -205,7 +205,7 @@ async function confirmDanger() {
       <section class="card p-6">
         <h3 class="text-base font-semibold">{{ t("settings.profile.languagePreference") }}</h3>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t("settings.profile.languageHelp") }}</p>
-        <select class="input mt-4 max-w-xs" :aria-label="t('settings.profile.languageAria')" :value="localeStore.locale" @change="changeLanguage">
+        <select class="input mt-4 max-w-xs" data-testid="language-preference" :aria-label="t('settings.profile.languageAria')" :value="localeStore.locale" @change="changeLanguage">
           <option v-for="lang in languages" :key="lang.value" :value="lang.value">{{ lang.label }}</option>
         </select>
       </section>

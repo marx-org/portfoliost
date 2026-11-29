@@ -65,3 +65,23 @@ test("locale=pl formats numbers the Polish way", async ({ page }) => {
   // en-US thousands comma, and a decimal comma is expected if there are cents.
   expect(text).not.toMatch(/\d,\d{3}\b/)
 })
+test("the Settings language selector switches the SPA to Polish and back", async ({ page }) => {
+  // The user path, not a seeded localStorage value: pick Polish in Settings and
+  // assert the whole shell re-renders live, with no reload.
+  await login(page)
+  await page.goto("/en/settings/profile")
+
+  const selector = page.getByTestId("language-preference")
+  await expect(selector).toBeVisible()
+  await selector.selectOption("pl")
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl")
+  await expect(page.getByRole("link", { name: "Portfele" }).first()).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem("portfoliost_locale"))).toBe("pl")
+
+  // Back to English, still without a reload.
+  await page.goto("/en/settings/profile")
+  await page.getByTestId("language-preference").selectOption("en")
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(page.getByRole("link", { name: "Portfolios" }).first()).toBeVisible()
+})
