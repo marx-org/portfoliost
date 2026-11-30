@@ -54,7 +54,7 @@ TABLES=$(docker compose exec -T postgres psql -U portfoliost -d portfoliost -At 
       from information_schema.tables
       where table_type = 'BASE TABLE'
         and table_schema in ('wallets','portfolios','instruments','openst','admin')
-        and table_name not in ('ticker_reference','exchange_reference','logos','schema_migrations','news_articles')")
+        and table_name not in ('ticker_reference','exchange_reference','logos','schema_migrations','news_articles','dividend_research_reviews','dividend_research_analysis_entries')")
 if [ -z "$TABLES" ]; then
   echo "no app-state tables found (is postgres up?)" >&2
   exit 1
