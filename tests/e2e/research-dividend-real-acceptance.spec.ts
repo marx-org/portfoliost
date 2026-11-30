@@ -4,7 +4,7 @@ import { login } from "./helpers/login"
 // Real-stack pre-production acceptance. The local stack is disposable and has
 // no authored review bundle: review-dependent panels must say so, never show
 // virtual sample content.
-const SYMBOL = process.env.DIVIDEND_ACCEPTANCE_SYMBOL ?? "AAPL.US"
+const SYMBOL = /^[A-Z0-9][A-Z0-9.-]*$/.test(process.env.DIVIDEND_ACCEPTANCE_SYMBOL ?? "") ? process.env.DIVIDEND_ACCEPTANCE_SYMBOL : "AAPL.US"
 test.setTimeout(180000)
 const TABS = [
   ["Snapshot", "snapshot", "dividend-snapshot"],
@@ -29,7 +29,7 @@ test("real card renders all tabs without synthetic content @needs-backend", asyn
   await page.emulateMedia({ colorScheme: "light" })
   await page.evaluate(() => localStorage.setItem("portfoliost_locale", "en"))
   await page.goto(`/en/research/${SYMBOL}/dividends/snapshot`)
-  await expect(page).toHaveURL(new RegExp(`/en/research/${SYMBOL}/dividends/snapshot`))
+  await expect.poll(() => new URL(page.url()).pathname).toBe(`/en/research/${SYMBOL}/dividends/snapshot`)
   await expect(page.locator('[data-testid="dividend-snapshot"]')).toBeVisible({ timeout: 15000 })
   await expect(page.getByText("Virtual Research Desk")).toHaveCount(0)
   await expect(page.getByText("Not reviewed").first()).toBeVisible({ timeout: 60000 })
@@ -82,8 +82,8 @@ test("mobile dark PL and keyboard dialog remain usable @needs-backend", async ({
 
 test("legacy General information and bare dividends redirect survive @needs-backend", async ({ page }) => {
   await page.goto(`/en/research/${SYMBOL}/general/overview`)
-  await expect(page).toHaveURL(new RegExp(`/en/research/${SYMBOL}/general/overview`))
+  await expect.poll(() => new URL(page.url()).pathname).toBe(`/en/research/${SYMBOL}/general/overview`)
   await expect(page.getByRole("heading", { name: SYMBOL, exact: true }).first()).toBeVisible({ timeout: 15000 })
   await page.goto(`/en/research/${SYMBOL}/dividends`)
-  await expect(page).toHaveURL(new RegExp(`/en/research/${SYMBOL}/general/dividends`))
+  await expect.poll(() => new URL(page.url()).pathname).toBe(`/en/research/${SYMBOL}/general/dividends`)
 })
