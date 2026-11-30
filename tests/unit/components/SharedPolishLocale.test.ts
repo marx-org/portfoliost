@@ -71,16 +71,16 @@ describe("Shared components render in Polish", () => {
     await flushPromises()
     const text = wrapper.text()
 
-    expect(text).toContain("Watchlists")
-    expect(text).toContain("Trackuj symbole spoza Twojego portfela")
-    expect(text).toContain("Nowy watchlist")
-    expect(text).toContain("Watchlistów: 1")
-    expect(text).toContain("Pozycji: 1")
+    expect(text).toContain("Listy obserwowane")
+    expect(text).toContain("Śledź symbole spoza swojego portfela")
+    expect(text).toContain("Nowa lista obserwowana")
+    expect(text).toContain("1 lista obserwowana")
+    expect(text).toContain("1 pozycja")
     expect(wrapper.get('[aria-label="Dodaj symbol"]').element.getAttribute("aria-label")).toBe("Dodaj symbol")
     expect(text).not.toContain("New watchlist")
     expect(text).not.toContain("No items yet")
 
-    const input = wrapper.element.querySelector('input[type="text"]')
+    const input = wrapper.element.querySelector('[data-testid="watchlist-search"]')
     expect(input?.getAttribute("placeholder")).toBe("Dodaj symbol do Tech...")
   })
 

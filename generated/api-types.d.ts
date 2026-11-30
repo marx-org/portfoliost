@@ -2031,7 +2031,8 @@ export interface paths {
         delete: operations["deleteWatchlist"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename or describe a watchlist */
+        patch: operations["updateWatchlist"];
         trace?: never;
     };
     "/watchlists/{id}/items": {
@@ -2069,6 +2070,27 @@ export interface paths {
         post?: never;
         /** Remove instrument from watchlist */
         delete: operations["removeWatchlistItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/watchlists/{id}/items/{symbol}/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["watchlistId"];
+                /** @description Instrument symbol, e.g. AAPL or AAPL.US */
+                symbol: components["parameters"]["symbol"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set labels on a watchlist item (replace semantics) */
+        put: operations["replaceWatchlistItemLabels"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4970,11 +4992,23 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+            description?: string | null;
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
-            items?: Record<string, never>[];
+            items?: components["schemas"]["WatchlistItem"][];
+        };
+        WatchlistItem: {
+            /** Format: uuid */
+            id: string;
+            /** @description Canonical form: upper-case, `.US` suffix stripped. */
+            symbol: string;
+            name?: string | null;
+            assetType?: string | null;
+            /** Format: date-time */
+            addedAt: string;
+            labels: components["schemas"]["Label"][];
         };
         ConversationsResponse: {
             data?: Record<string, never>[];
@@ -8442,6 +8476,35 @@ export interface operations {
             };
         };
     };
+    updateWatchlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["watchlistId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    description?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Watchlist"];
+                };
+            };
+        };
+    };
     addWatchlistItem: {
         parameters: {
             query?: never;
@@ -8478,6 +8541,34 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Watchlist"];
+                };
+            };
+        };
+    };
+    replaceWatchlistItemLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["watchlistId"];
+                /** @description Instrument symbol, e.g. AAPL or AAPL.US */
+                symbol: components["parameters"]["symbol"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLabelsRequest"];
+            };
+        };
+        responses: {
+            /** @description Labels set */
             200: {
                 headers: {
                     [name: string]: unknown;
