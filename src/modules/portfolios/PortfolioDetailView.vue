@@ -153,8 +153,6 @@ async function submitDelete() {
 
 <template>
   <div>
-    <router-link to="/en/investments" class="btn-ghost mb-4">{{ t("portfolios.allPortfolios") }}</router-link>
-
     <p v-if="error" class="rounded-lg bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-danger">{{ error }}</p>
     <p v-if="loading" class="text-sm text-muted">{{ t("portfolios.loadingPortfolio") }}</p>
 

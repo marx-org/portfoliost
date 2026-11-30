@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { useRoute } from "vue-router"
+import type { RouteLocationRaw } from "vue-router"
 import { useI18n } from "vue-i18n"
 
 const route = useRoute()
@@ -84,9 +85,24 @@ const SECTION_KEYS: Record<string, string> = {
   admin: "breadcrumb.section.admin",
 }
 
+/** Section → its landing route, so the breadcrumb section is a real back link. */
+const SECTION_ROUTES: Record<string, RouteLocationRaw> = {
+  investments: { name: "accounts-balance" },
+  charting: "/en/charting",
+  settings: "/en/settings",
+  portfolios: "/en/investments",
+  research: { name: "research-overview", params: { symbol: "AAPL" } },
+  admin: "/en/admin",
+}
+
 const sectionKey = computed(() => {
   const segment = route.path.split("/")[2] ?? ""
   return SECTION_KEYS[segment] ?? null
+})
+
+const sectionRoute = computed(() => {
+  const segment = route.path.split("/")[2] ?? ""
+  return SECTION_ROUTES[segment] ?? null
 })
 
 const pageKey = computed(() => {
@@ -98,7 +114,8 @@ const pageKey = computed(() => {
 <template>
   <p v-if="sectionKey" class="page-eyebrow mb-3">
     <span class="signal-dot" />
-    <template v-if="pageKey">{{ t(sectionKey) }} / {{ t(pageKey) }}</template>
+    <router-link v-if="sectionRoute" :to="sectionRoute" class="hover:text-accent-text">{{ t(sectionKey) }}</router-link>
     <template v-else>{{ t(sectionKey) }}</template>
+    <template v-if="pageKey"> / {{ t(pageKey) }}</template>
   </p>
 </template>
