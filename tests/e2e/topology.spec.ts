@@ -93,7 +93,7 @@ test("theme switcher switches light, dark, and system, and persists across reloa
   await page.emulateMedia({ colorScheme: 'dark' })
   await dark.click()
   await page.reload()
-  await page.getByRole('link', { name: 'Admin' }).click()
+  await page.locator('aside').getByRole('link', { name: 'Admin' }).click()
   await page.getByRole('link', { name: 'Topology' }).click()
   await expect(page.getByTestId('topo-theme-dark')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('html')).toHaveClass(/dark/)
@@ -449,7 +449,7 @@ test("moved lanes persist across a reload", async ({ page }) => {
   expect(afterDrag.x).toBeGreaterThan(40)
 
   await page.reload()
-  await page.getByRole("link", { name: "Admin" }).click()
+  await page.locator('aside').getByRole("link", { name: "Admin" }).click()
   await page.getByRole("link", { name: "Topology" }).click()
   await expect(page).toHaveURL(/\/en\/admin\/topology/)
 
