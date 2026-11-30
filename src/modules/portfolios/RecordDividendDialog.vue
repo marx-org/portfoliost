@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import { createPortfolioTransaction } from "@/api/portfolios"
 import { researchRoute } from "@/utils/research"
+import { formatQuantity } from "@/utils/format"
 import { usePortfolioStore } from "@/stores/portfolios"
 import { useCurrenciesStore } from "@/stores/currencies"
 import FxRateFields from "@/components/FxRateFields.vue"
@@ -154,7 +155,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
           </div>
           <p class="mt-2 text-[11px] uppercase tracking-wide text-muted dark:text-muted" data-testid="dividend-shares-held">
             {{ t("portfolios.sharesHeld") }}
-            <span class="font-semibold text-text">{{ position.quantity }}</span>
+            <span class="font-semibold text-text">{{ formatQuantity(position.quantity) }}</span>
           </p>
         </div>
         <DividendFields

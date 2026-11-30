@@ -11,7 +11,7 @@ import {
   updatePortfolioPosition,
 } from "@/api/portfolios"
 import { usePortfolioStore } from "@/stores/portfolios"
-import { formatCurrency } from "@/utils/format"
+import { formatCurrency, formatQuantity } from "@/utils/format"
 import type { PortfolioPositions, PortfolioTransactionsPage } from "@/api/types"
 import EditTransactionModal, { type EditTransaction } from "@/modules/portfolios/EditTransactionModal.vue"
 import { useCurrenciesStore } from "@/stores/currencies"
@@ -326,7 +326,7 @@ function goResearch() {
                 <span class="text-sm text-text">{{ fmtDate(tx.executedAt) }}</span>
               </td>
               <td class="px-3 py-2 text-text">{{ typeLabel(tx.type) }}</td>
-              <td class="px-3 py-2 tabular-nums text-text">{{ tx.quantity }}</td>
+              <td class="px-3 py-2 tabular-nums text-text">{{ formatQuantity(tx.quantity) }}</td>
               <td class="px-3 py-2 tabular-nums text-text">{{ formatCurrency(tx.price, tx.currency || "") }}</td>
               <td class="px-3 py-2 tabular-nums text-text">{{ formatCurrency(tx.fees ?? 0, tx.feeCurrency || tx.currency || "") }}</td>
               <td class="px-3 py-2 text-right font-medium tabular-nums text-text">{{ totalFor(tx) }}</td>

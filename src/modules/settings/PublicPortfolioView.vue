@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 import { getPublicPortfolioShare } from "@/api/portfolios"
 import { researchRoute } from "@/utils/research"
-import { formatCurrency } from "@/utils/format"
+import { formatCurrency, formatQuantity } from "@/utils/format"
 import TickerBadge from "@/components/TickerBadge.vue"
 import type { PublicPortfolioShare } from "@/api/portfolios"
 
@@ -94,7 +94,7 @@ const totalValue = computed(() =>
                     <TickerBadge size="sm" :symbol="p.symbol" />
                   </router-link>
                 </td>
-                <td class="px-6 py-2 text-right text-slate-600 dark:text-slate-300">{{ p.quantity }}</td>
+                <td class="px-6 py-2 text-right text-slate-600 dark:text-slate-300">{{ formatQuantity(p.quantity) }}</td>
                 <td v-if="showValues()" class="px-6 py-2 text-right text-slate-600 dark:text-slate-300">{{ money(p.currentPrice) }}</td>
                 <td v-if="showValues()" class="px-6 py-2 text-right text-slate-900 dark:text-slate-100">{{ money(p.marketValue) }}</td>
               </tr>
