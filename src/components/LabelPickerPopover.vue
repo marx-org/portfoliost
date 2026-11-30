@@ -14,9 +14,10 @@ import {
   setTransactionLabels,
   setCashTransactionLabels,
 } from "@/api/labels"
+import { setItemLabels } from "@/api/watchlists"
 import type { Label } from "@/api/labels"
 
-export type EntityKind = "position" | "transaction" | "cash-transaction"
+export type EntityKind = "position" | "transaction" | "cash-transaction" | "watchlist-item"
 
 const props = defineProps<{
   open: boolean
@@ -24,6 +25,8 @@ const props = defineProps<{
   entityKind: EntityKind
   currentLabels: Label[]
   portfolioId?: string
+  /** Watchlist id, required when entityKind is "watchlist-item". */
+  watchlistId?: string
   /** Rect of the clicked trigger, captured at click time (§57.1). */
   trigger: TriggerRect | null
 }>()
@@ -141,6 +144,13 @@ async function save() {
       case "cash-transaction":
         await setCashTransactionLabels(props.entityId, { labelIds: ids })
         saved = store.labels.filter((l) => ids.includes(l.id))
+        break
+      case "watchlist-item":
+        if (!props.watchlistId) throw new Error("Missing watchlistId")
+        {
+          const updated = await setItemLabels(props.watchlistId, props.entityId, ids)
+          saved = updated.items?.find((i) => i.symbol === props.entityId)?.labels ?? []
+        }
         break
     }
     emit("saved", saved)

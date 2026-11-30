@@ -108,7 +108,7 @@ async function addToWatchlist(): Promise<void> {
     const target = watchlists.watchlists[0]
     const already = target.items?.some((i) => i.symbol?.toUpperCase() === routeSymbol.value)
     if (!already) {
-      await watchlists.addItem(target.id, routeSymbol.value)
+      await watchlists.addItem(target.id!, routeSymbol.value)
     }
     watchlistStatus.value = t("research.addedToWatchlist", { symbol: routeSymbol.value, name: target.name })
   } catch (err) {
