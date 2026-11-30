@@ -161,7 +161,6 @@ async function submitDelete() {
     <template v-if="!loading && !error">
       <div class="page-header">
         <div>
-          <p class="page-eyebrow"><span class="signal-dot" /> {{ t("portfolios.eyebrowPortfolios") }}</p>
           <h1 class="page-title">{{ portfolioName }}</h1>
           <p class="page-description">{{ description }}</p>
         </div>

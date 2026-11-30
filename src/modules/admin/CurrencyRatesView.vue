@@ -81,7 +81,6 @@ function nextPage() { if (page.value < totalPages.value) { page.value++; load() 
   <div class="mission-control">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("currencyRates.eyebrow") }}</p>
         <h1 class="page-title">{{ t("currencyRates.title") }}</h1>
       </div>
     </header>

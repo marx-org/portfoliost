@@ -43,7 +43,6 @@ const benchmarkOptions = [
   <div class="space-y-3" data-testid="charting-performance">
   <div class="page-header" data-testid="charting-performance">
     <div>
-      <p class="page-eyebrow"><span class="signal-dot" /> {{ t("charting.eyebrow") }}</p>
       <h1 class="page-title">{{ t("charting.perfTitle") }}</h1>
     </div>
   </div>

@@ -71,7 +71,7 @@ describe("Shared components render in Polish", () => {
     await flushPromises()
     const text = wrapper.text()
 
-    expect(text).toContain("Listy obserwowane")
+    expect(text).toContain("Lista obserwowana")
     expect(text).toContain("Śledź symbole spoza swojego portfela")
     expect(text).toContain("Nowa lista obserwowana")
     expect(text).toContain("1 lista obserwowana")

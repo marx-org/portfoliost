@@ -26,7 +26,6 @@ const currency = computed(() => data.value?.currency ?? "")
   <div class="space-y-3" data-testid="charting-income">
   <div class="page-header" data-testid="charting-income">
     <div>
-      <p class="page-eyebrow"><span class="signal-dot" /> {{ t("charting.eyebrow") }}</p>
       <h1 class="page-title">{{ t("charting.incomeTitle") }}</h1>
     </div>
   </div>

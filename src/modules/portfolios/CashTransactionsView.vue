@@ -12,7 +12,6 @@ const { t } = useI18n()
   <div>
     <div class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("portfolios.eyebrowPortfolios") }}</p>
         <h1 class="page-title">{{ t("portfolios.transactions") }}</h1>
         <p class="page-description">{{ t("portfolios.transactionsDescription") }}</p>
       </div>

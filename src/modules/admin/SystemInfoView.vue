@@ -173,7 +173,6 @@ function displayRef(svc: ServiceVersion) {
   <div class="space-y-3">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("admin.systemEyebrow") }}</p>
         <h1 class="page-title">{{ t("admin.systemTitle") }}</h1>
       </div>
     </header>

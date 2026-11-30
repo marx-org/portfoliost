@@ -172,7 +172,6 @@ onUnmounted(() => stopPolling())
 
     <div class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("portfolios.eyebrowPortfolios") }}</p>
         <h1 class="page-title">{{ t("portfolios.cumulativePerformance") }}</h1>
       </div>
       <button

@@ -60,7 +60,6 @@ const cpiStale = computed(() => cpi.value?.status === "stale" || cpi.value?.stal
   <div class="space-y-8">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("bondCatalogue.eyebrow") }}</p>
         <h1 class="page-title">{{ t("bondCatalogue.title") }}</h1>
       </div>
       <div class="page-actions">

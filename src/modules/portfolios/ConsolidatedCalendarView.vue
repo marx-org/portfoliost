@@ -30,7 +30,6 @@ onMounted(load)
   <div>
     <div class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("portfolios.eyebrowPortfolios") }}</p>
         <h1 class="page-title">{{ t("portfolios.consolidatedCalendar") }}</h1>
         <p class="page-description">{{ t("portfolios.consolidatedCalendarDescription") }}</p>
       </div>

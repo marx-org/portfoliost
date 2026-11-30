@@ -136,7 +136,6 @@ function onChange(row: CategoryRow, event: Event) {
   <div class="space-y-3" data-testid="charting-categories">
   <div class="page-header" data-testid="charting-categories">
     <div>
-      <p class="page-eyebrow"><span class="signal-dot" /> {{ t("charting.eyebrow") }}</p>
       <h1 class="page-title">{{ t("charting.categoriesTitle") }}</h1>
     </div>
   </div>
