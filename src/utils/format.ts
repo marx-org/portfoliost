@@ -58,6 +58,16 @@ export function formatNumber(value: number | null | undefined, digits = 2): stri
   return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: digits }).format(value)
 }
 
+/** A share/contract quantity. The DB stores `numeric(20, 8)`, so up to 8
+ * fraction digits are meaningful; `maximumFractionDigits` (no minimum) trims
+ * trailing zeros, so a whole holding renders `10` and a fractional one — IBKR
+ * fractional shares such as CSU, MELI or META — keeps only its significant
+ * digits (`1.5`, `0.33333333`) instead of being rounded to a whole unit or
+ * padded with zeros. */
+export function formatQuantity(value: number | null | undefined): string {
+  return formatNumber(value, 8)
+}
+
 export function formatPercent(value: number | null | undefined, digits = 2, withSign = false): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
   const sign = withSign && value > 0 ? "+" : ""

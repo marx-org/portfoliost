@@ -99,6 +99,21 @@ describe("HoldingsTable — §157 client-side search, paging and symbol scaling"
     expect(fixed).toHaveLength(9)
   })
 
+  it("renders fractional share quantities without rounding to whole units (#253)", async () => {
+    const wrapper = mountTable([
+      position({ id: "frac", symbol: "CSU", quantity: 1.5, totalCostBasis: 135, marketValue: 150, unrealizedGainLoss: 15 }),
+      position({ id: "whole", symbol: "AAPL", quantity: 10 }),
+    ])
+    await flushPromises()
+
+    const csu = rows(wrapper).find((r) => r.text().includes("CSU"))!
+    const aapl = rows(wrapper).find((r) => r.text().includes("AAPL"))!
+    // 1.5 stays 1.5 (not rounded to 2); 10 stays 10 (no padded zeros).
+    expect(csu.findAll("td").map((td) => td.text())).toContain("1.5")
+    expect(csu.findAll("td").map((td) => td.text())).not.toContain("2")
+    expect(aapl.findAll("td").map((td) => td.text())).toContain("10")
+  })
+
   it("distinguishes same-ticker option rows from stock rows in both modes", async () => {
     const stock = position({ id: "sap-stock", symbol: "SAP.DE", companyName: "SAP SE", assetType: "STOCK" })
     const option = position({

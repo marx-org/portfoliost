@@ -7,7 +7,7 @@ import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
 import { useDisplayConversion } from "@/composables/useDisplayConversion"
 import { storeToRefs } from "pinia"
 import { removePortfolioPosition, getPortfolioTransactions } from "@/api/portfolios"
-import { formatAmount, formatDate, formatNumber, formatPercent, formatSignedAmount } from "@/utils/format"
+import { formatAmount, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedAmount } from "@/utils/format"
 import { researchRoute } from "@/utils/research"
 import type { PortfolioPositions } from "@/api/types"
 import TickerBadge from "@/components/TickerBadge.vue"
@@ -707,7 +707,7 @@ function onPickerSaved() {
                   <LabelChips v-if="pos.labels?.length" :labels="pos.labels" :max="4" class="mt-1" />
                 </td>
               </template>
-              <td v-if="visibleColumns.includes('quantity')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">{{ formatNumber(pos.quantity, 0) }}</td>
+              <td v-if="visibleColumns.includes('quantity')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">{{ formatQuantity(pos.quantity) }}</td>
               <td v-if="visibleColumns.includes('avgCost')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                 <DualCurrencyCell
                   :primary="pos.averageCostBasis"

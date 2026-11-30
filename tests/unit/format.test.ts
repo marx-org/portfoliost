@@ -7,6 +7,7 @@ import {
   formatDate,
   formatNumber,
   formatPercent,
+  formatQuantity,
   formatSignedCurrency,
 } from "@/utils/format"
 import { i18n } from "@/i18n"
@@ -22,6 +23,19 @@ describe("format", () => {
     expect(formatCurrency(null, "USD")).toBe("—")
     expect(formatCurrency(undefined, "USD")).toBe("—")
     expect(formatCurrency(NaN, "USD")).toBe("—")
+  })
+
+  // #253 — fractional shares (IBKR CSU/MELI/META) must not be rounded to whole
+  // units, and whole units must not be padded with zeros.
+  it("formatQuantity keeps significant fraction digits and trims trailing zeros", () => {
+    expect(formatQuantity(10)).toBe("10")
+    expect(formatQuantity(1.5)).toBe("1.5")
+    expect(formatQuantity(0.25)).toBe("0.25")
+    expect(formatQuantity(0.33333333)).toBe("0.33333333")
+    expect(formatQuantity(2.0)).toBe("2")
+    expect(formatQuantity(null)).toBe("—")
+    expect(formatQuantity(undefined)).toBe("—")
+    expect(formatQuantity(NaN)).toBe("—")
   })
 
   // §66.2 — the whole point of the change: a currency is never guessed.
