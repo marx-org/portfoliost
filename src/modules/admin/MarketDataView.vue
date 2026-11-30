@@ -130,7 +130,6 @@ const historyCandidates = () => splitCandidates.value.filter(c => c.status !== "
   <div class="space-y-8">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("marketData.eyebrow") }}</p>
         <h1 class="page-title">{{ t("marketData.title") }}</h1>
       </div>
     </header>

@@ -25,7 +25,6 @@ const cumulative = computed(() => data.value?.cumulativeContributions ?? [])
   <div class="space-y-3" data-testid="charting-cash">
   <div class="page-header" data-testid="charting-cash">
     <div>
-      <p class="page-eyebrow"><span class="signal-dot" /> {{ t("charting.eyebrow") }}</p>
       <h1 class="page-title">{{ t("charting.cashTitle") }}</h1>
     </div>
   </div>

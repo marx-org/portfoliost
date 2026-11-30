@@ -127,7 +127,6 @@ onMounted(async () => {
   <div class="space-y-6">
     <div class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("charting.eyebrow") }}</p>
         <h1 class="page-title">
           {{ t("charting.stocks") }}
           <span class="ml-2 align-middle text-sm font-medium text-muted" data-testid="selected-counter">

@@ -241,7 +241,6 @@ onMounted(async () => {
   <div>
     <div class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("portfolios.eyebrowPortfolios") }}</p>
         <h1 class="page-title">{{ t("portfolios.accountsBalanceTitle") }}</h1>
         <p v-if="store.totalMetrics" class="page-description">
           {{ t("portfolios.accountsDescription", { count: rows.length, ccy: store.totalMetrics.baseCurrency }) }}

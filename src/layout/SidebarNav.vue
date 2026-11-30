@@ -54,7 +54,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown))
 const items = computed(() => [
   {
     label: t("shell.nav.portfolios"),
-    sublabel: t("shell.nav.watchlists"),
     // §84 — the section's landing tab is Accounts balance, so the sidebar item
     // opens that, not the Portfolios grid. The grid stays one click away on the
     // tab strip.
@@ -242,7 +241,6 @@ function selectTheme(value: ThemePreference) {
 
           <span v-if="!isCollapsed" class="min-w-0 truncate">
             {{ item.label }}
-            <span v-if="item.sublabel" class="ml-1 text-xs font-normal text-muted">/ {{ item.sublabel }}</span>
           </span>
         </router-link>
 

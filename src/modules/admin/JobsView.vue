@@ -502,7 +502,6 @@ onUnmounted(() => {
   <div class="space-y-8">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("jobs.eyebrow") }}</p>
         <h1 class="page-title">{{ t("jobs.title") }}</h1>
       </div>
     </header>

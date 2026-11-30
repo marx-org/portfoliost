@@ -66,7 +66,6 @@ function groupBadgeClass(group: string) {
   <div class="mission-control">
     <header class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("admin.usersEyebrow") }}</p>
         <h1 class="page-title">{{ t("admin.usersTitle") }}</h1>
       </div>
     </header>

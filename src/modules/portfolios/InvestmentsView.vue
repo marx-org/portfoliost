@@ -210,7 +210,6 @@ async function submitCreate() {
   <div>
     <div class="page-header">
       <div>
-        <p class="page-eyebrow"><span class="signal-dot" /> {{ t("portfolios.eyebrowPortfolios") }}</p>
         <h1 class="page-title">{{ t("portfolios.investmentsTitle") }}</h1>
         <p v-if="store.totalMetrics" class="page-description">
           {{ t("portfolios.investmentsDescription", { count: store.portfolios.length, ccy: store.totalMetrics.baseCurrency }) }}
