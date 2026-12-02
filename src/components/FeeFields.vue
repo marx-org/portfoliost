@@ -37,6 +37,8 @@ const tid = props.testid ?? "fee-fields"
         <template v-if="feesType === 'fixed'">
           <CurrencySelect
             :model-value="feeCurrency"
+            :allow-empty="!feeCurrency"
+            :empty-label="t('fields.currencyPick')"
             :aria-label="`${tid} fee currency`"
             :testid="`${tid}-fee-currency`"
             class="!rounded-l-lg !border-0 !border-r"

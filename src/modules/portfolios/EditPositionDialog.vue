@@ -11,7 +11,8 @@ import {
   updatePortfolioPosition,
 } from "@/api/portfolios"
 import { usePortfolioStore } from "@/stores/portfolios"
-import { formatCurrency, formatQuantity } from "@/utils/format"
+import { formatCurrency, formatQuantity, normalizeCurrency } from "@/utils/format"
+import { isRawValidatorMessage } from "@/utils/validationMessage"
 import type { PortfolioPositions, PortfolioTransactionsPage } from "@/api/types"
 import EditTransactionModal, { type EditTransaction } from "@/modules/portfolios/EditTransactionModal.vue"
 import { useCurrenciesStore } from "@/stores/currencies"
@@ -35,6 +36,15 @@ const transactions = ref<Tx[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 const saving = ref(false)
+
+/**
+ * §263 — the transaction currency of the add-row form. It starts from the
+ * position's own listing currency; when the instrument record has none, this is
+ * empty, the picker in the shared form is the only way to fill it, and the
+ * submit is gated on it. It is a ref rather than a derived value because the
+ * user can override it, and both the FX math and the POST read the same one.
+ */
+const TX_CCY = ref("")
 
 const newTx = ref({
   date: new Date().toISOString().slice(0, 10),
@@ -60,7 +70,7 @@ const targetCurrency = useTargetCurrency(
 const tf = useTransactionForm(
   newTx,
   targetCurrency,
-  computed(() => props.position?.instrumentCurrency ?? ""),
+  computed(() => TX_CCY.value),
 )
 
 const editingTx = ref<EditTransaction | null>(null)
@@ -71,6 +81,12 @@ watch(
     if (!open || !props.position) return
     transactions.value = []
     error.value = null
+    // §263 — resolve the currency once for the whole dialog: the math, the
+    // picker and the POST all read TX_CCY. An instrument whose record declares
+    // no currency leaves it empty (§66.2: never guess one), and the submit is
+    // blocked until the user chooses.
+    const ccy = normalizeCurrency(props.position.instrumentCurrency) ?? ""
+    TX_CCY.value = ccy
     newTx.value = {
       date: new Date().toISOString().slice(0, 10),
       type: "BUY",
@@ -78,7 +94,7 @@ watch(
       price: "",
       fees: "0",
       feesType: "fixed",
-      feeCurrency: props.position.instrumentCurrency ?? "",
+      feeCurrency: ccy,
       feeRateSource: "automatic",
       feeExchangeRate: "",
       rateSource: "automatic",
@@ -194,8 +210,24 @@ async function removeRow(tx: Tx): Promise<void> {
 
 const canAdd = computed(() => Number(newTx.value.quantity) > 0 && Number(newTx.value.price) > 0)
 
+/** §263 — the API's zod sentence is a developer diagnostic, not feedback: name
+ * the problem in the app's own words instead. */
+function describeError(err: unknown, fallbackKey: string): string {
+  if (err instanceof Error && isRawValidatorMessage(err.message)) return t("editPosition.invalidValuesError")
+  return err instanceof Error ? err.message : t(fallbackKey)
+}
+
 async function addRow(): Promise<void> {
   if (!props.position || !canAdd.value) return
+  const txCcy = normalizeCurrency(TX_CCY.value) ?? ""
+  if (!txCcy) {
+    // §263 — previously this POSTed `currency: ""` and the dialog showed the
+    // server's zod sentence ("Too small: expected string to have exactly 3
+    // characters"). The currency is now a required field of the form.
+    error.value = t("editPosition.currencyRequired")
+    return
+  }
+  const feeCcy = normalizeCurrency(newTx.value.feeCurrency) ?? ""
   saving.value = true
   error.value = null
   try {
@@ -204,12 +236,12 @@ async function addRow(): Promise<void> {
       symbol: props.position.symbol,
       quantity: Number(newTx.value.quantity),
       price: Number(newTx.value.price),
-      currency: props.position.instrumentCurrency ?? "",
+      currency: txCcy,
       fees: newTx.value.feesType === "pct" ? tf.feeValue.value : Number(newTx.value.fees) || 0,
       feesType: newTx.value.feesType,
     }
-    if (newTx.value.feesType === "fixed" && newTx.value.feeCurrency !== (props.position.instrumentCurrency ?? "")) {
-      input.feeCurrency = newTx.value.feeCurrency
+    if (newTx.value.feesType === "fixed" && feeCcy && feeCcy !== txCcy) {
+      input.feeCurrency = feeCcy
       input.feeRateSource = newTx.value.feeRateSource
       if (newTx.value.feeRateSource === "manual" && newTx.value.feeExchangeRate) {
         input.feeExchangeRate = Number(newTx.value.feeExchangeRate)
@@ -261,12 +293,12 @@ async function addRow(): Promise<void> {
       // Roll back the optimistic row on failure
       const idx = transactions.value.findIndex((t) => t.id === provisionalId)
       if (idx !== -1) transactions.value.splice(idx, 1)
-      error.value = err instanceof Error ? err.message : t("editPosition.addError")
+      error.value = describeError(err, "editPosition.addError")
     } finally {
       saving.value = false
     }
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Failed to add transaction"
+    error.value = describeError(err, "editPosition.addError")
     saving.value = false
   }
 }
@@ -351,17 +383,17 @@ function goResearch() {
           :market-price="position.currentPrice"
           :price-as-of-label="t('editPosition.currentPrice')"
           :target-currency="targetCurrency"
-          :tx-currency="position.instrumentCurrency || ''"
           :testid="'edit-position'"
           :show-type="true"
           :show-view-chart="false"
           v-model:form="newTx"
+          v-model:tx-currency="TX_CCY"
           @submit="addRow"
           @view-chart="goResearch"
         >
-          <template #footer>
+          <template #footer="{ currencyOk }">
             <div class="mt-3 flex items-center justify-end">
-              <button type="submit" class="btn-primary !px-4 !py-1.5 text-sm" :disabled="saving || !canAdd">
+              <button type="submit" class="btn-primary !px-4 !py-1.5 text-sm" :disabled="saving || !canAdd || !currencyOk">
                 {{ saving ? t("editPosition.adding") : t("editPosition.addTransaction") }}
               </button>
             </div>

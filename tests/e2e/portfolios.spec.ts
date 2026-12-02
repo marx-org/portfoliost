@@ -303,10 +303,20 @@ test("add position from the header opens a chooser with instrument/option/cfd an
   await expect(page.getByRole("button", { name: /AMD/ }).first()).toBeVisible()
   await page.getByRole("dialog", { name: "Search for Instruments" }).getByRole("button", { name: /AMD/ }).first().click()
 
-  await expect(page.getByRole("dialog", { name: "Buy Position" })).toBeVisible()
+  const dialog = page.getByRole("dialog", { name: "Buy Position" })
+  await expect(dialog).toBeVisible()
+  // §263 — the transaction currency is now a control in the form. Against the real
+  // instruments backend AMD's currency is known and the picker is prefilled;
+  // against a backend whose record has none it starts empty and the dialog
+  // refuses to submit until the user picks one. Selecting only when empty keeps
+  // this spec identical on both gateways without weakening any assertion.
+  const ccyPicker = dialog.getByTestId("add-position-tx-currency")
+  await expect(ccyPicker).toBeVisible()
+  if (!(await ccyPicker.inputValue())) await ccyPicker.selectOption("USD")
+
   await page.getByTestId("add-position-quantity").fill("10")
   await page.getByTestId("add-position-price").fill("120")
-  await page.getByRole("dialog", { name: "Buy Position" }).getByRole("button", { name: /Buy for/ }).click()
+  await dialog.getByRole("button", { name: /Buy for/ }).click()
 
   await expect(page.getByRole("dialog", { name: "Buy Position" })).toHaveCount(0)
   // The mock backend keeps state across runs — a buy of an already-held

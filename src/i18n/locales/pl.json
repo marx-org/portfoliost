@@ -354,6 +354,8 @@
     "currentPrice": "cena bieżąca",
     "closeOn": "zamknięcie z {date}",
     "addPositionError": "Nie udało się dodać pozycji",
+    "currencyRequired": "Ustaw walutę transakcji przed zapisaniem.",
+    "invalidValuesError": "Niektóre wprowadzone wartości są nieprawidłowe — sprawdź walutę i kwoty.",
     "addOptionError": "Nie udało się dodać opcji",
     "addCfdError": "Nie udało się dodać CFD"
   },
@@ -392,6 +394,10 @@
     "purchaseDate": "Data zakupu",
     "quantity": "Liczba",
     "pricePerShare": "Cena za udział ({ccy})",
+    "pricePerShareNoCcy": "Cena za udział",
+    "transactionCurrency": "Waluta transakcji",
+    "currencyPick": "Wybierz…",
+    "currencyRequired": "Ustaw walutę transakcji, aby kontynuować.",
     "transactionFees": "Opłaty transakcyjne",
     "sharesTimesPrice": "Udziały × cena",
     "feeLabel": "Opłata ({ccy})",
@@ -653,6 +659,8 @@
     "loadError": "Nie udało się załadować transakcji",
     "deleteError": "Nie udało się usunąć transakcji",
     "addError": "Nie udało się dodać transakcji",
+    "currencyRequired": "Ustaw walutę transakcji przed dodaniem transakcji.",
+    "invalidValuesError": "Niektóre wprowadzone wartości są nieprawidłowe — sprawdź walutę i kwoty.",
     "currentPrice": "cena bieżąca"
   },
   "editTx": {

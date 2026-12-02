@@ -32,8 +32,12 @@ export function formatCurrency(value: number | null | undefined, currency: strin
 }
 
 /** An ISO-4217 alphabetic code, upper-cased, or null when it is not one. This is
- * the single place that decides "is this actually a currency" (plan §66.2). */
-function normalizeCurrency(currency: string | null | undefined): string | null {
+ * the single place that decides "is this actually a currency" (plan §66.2).
+ *
+ * #263 — exported so the transaction dialogs can gate a submit on the same test
+ * the formatter uses. Before this, `""` reached the API as a currency and the
+ * server's zod schema answered with its own error string. */
+export function normalizeCurrency(currency: string | null | undefined): string | null {
   if (typeof currency !== "string") return null
   const trimmed = currency.trim()
   return /^[A-Za-z]{3}$/.test(trimmed) ? trimmed.toUpperCase() : null
