@@ -1825,6 +1825,7 @@
     "mwr": "MWR",
     "xirr": "XIRR",
     "withheldNoHistory": "za mało historii",
+    "withheldNoCapital": "jeszcze nie inwestowano środków",
     "withheldGaps": "historia zawiera luki",
     "withheldNA": "nie dostępne"
   },
