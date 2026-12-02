@@ -80,6 +80,26 @@ test("locale=pl formats numbers the Polish way", async ({ page }) => {
   // en-US thousands comma, and a decimal comma is expected if there are cents.
   expect(text).not.toMatch(/\d,\d{3}\b/)
 })
+
+// §265 — the price label is interpolated from the transaction's currency, so the
+// Polish copy must carry the code too, not the frozen "$" the modal used to print.
+test("locale=pl labels the edited transaction's price with its currency", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("portfoliost_locale", "pl"))
+  await login(page)
+  await page.getByRole("link", { name: /Top10/ }).click()
+  await page.getByRole("navigation", { name: "Zakładki portfela" }).getByRole("link", { name: "Transakcje" }).click()
+  await expect(page).toHaveURL(/\/en\/portfolios\/.*\/transactions/)
+
+  await page.locator("tbody tr").first().getByRole("button", { name: "Edytuj" }).click()
+  const dialog = page.getByRole("dialog", { name: "Edytuj transakcję" })
+  await expect(dialog).toBeVisible()
+
+  const ccy = await dialog.getByTestId("edit-tx-fee-currency").inputValue()
+  await expect(dialog.locator('label[for="etx-price"]')).toHaveText(ccy ? `Cena za udział (${ccy})` : "Cena za udział")
+  await expect(dialog.getByRole("button", { name: "Anuluj" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Anuluj" }).click()
+  await expect(dialog).toHaveCount(0)
+})
 test("the Settings language selector switches the SPA to Polish and back", async ({ page }) => {
   // The user path, not a seeded localStorage value: pick Polish in Settings and
   // assert the whole shell re-renders live, with no reload.

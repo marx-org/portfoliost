@@ -672,14 +672,14 @@
     "historicalPrice": "Historical Price ({date})",
     "purchaseDate": "Purchase Date",
     "quantity": "Quantity",
-    "pricePerShare": "Price per share ($)",
     "transactionFees": "Transaction Fees",
     "totalCost": "Total Cost",
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving...",
     "taxExceeds": "Withholding tax cannot exceed the gross dividend amount",
-    "updateError": "Failed to update transaction"
+    "updateError": "Failed to update transaction",
+    "invalidValuesError": "Some of the values you entered are not valid — check the currency and amounts."
   },
   "transfer": {
     "title": "Transfer shares",
