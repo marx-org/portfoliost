@@ -3,7 +3,8 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import FeeFields from "@/components/FeeFields.vue"
 import FxRateFields from "@/components/FxRateFields.vue"
-import { formatCurrency } from "@/utils/format"
+import CurrencySelect from "@/components/CurrencySelect.vue"
+import { formatCurrency, normalizeCurrency } from "@/utils/format"
 import { useCurrenciesStore } from "@/stores/currencies"
 import { useTransactionForm, type TransactionFormFields } from "@/composables/useTransactionForm"
 
@@ -38,6 +39,7 @@ const emit = defineEmits<{
   (e: "view-chart"): void
   (e: "price-input"): void
   (e: "submit"): void
+  (e: "update:tx-currency", v: string): void
 }>()
 
 const currenciesStore = useCurrenciesStore()
@@ -45,10 +47,24 @@ if (!currenciesStore.loaded) void currenciesStore.load()
 
 const paymentCurrency = computed<string | null>(() => props.targetCurrency)
 
+/**
+ * §263 — the transaction currency, resolved through the same test the formatter
+ * uses (§66.2), so a value that is not an ISO code can never reach the label, the
+ * totals or the API. Empty is a real state here: an instrument whose record has
+ * `currency: null` has no currency to inherit, and guessing one is exactly what
+ * §66.2 forbids. The picker below is the user's only way to supply it, and
+ * `currencyOk` is what the host dialog's submit button is gated on.
+ */
+const txCcy = computed(() => normalizeCurrency(props.txCurrency) ?? "")
+const currencyOk = computed(() => txCcy.value !== "")
+const priceLabel = computed(() =>
+  currencyOk.value ? t("fields.pricePerShare", { ccy: txCcy.value }) : t("fields.pricePerShareNoCcy"),
+)
+
 const tf = useTransactionForm(
   computed(() => model.value),
   paymentCurrency,
-  computed(() => props.txCurrency),
+  txCcy,
 )
 import TickerBadge from "@/components/TickerBadge.vue"
 </script>
@@ -81,7 +97,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
           <button v-if="showViewChart !== false" type="button" class="text-xs text-accent-text hover:underline" @click="emit('view-chart')">{{ t("fields.viewChart") }}</button>
           <p class="text-sm font-medium tabular-nums text-text">
             <span v-if="priceLoading" class="inline-block h-4 w-16 animate-pulse rounded bg-border dark:bg-slate-700" />
-            <template v-else>{{ marketPrice != null ? formatCurrency(marketPrice, txCurrency) : "—" }}</template>
+            <template v-else>{{ marketPrice != null ? formatCurrency(marketPrice, txCcy) : "—" }}</template>
             <span class="block text-xs font-normal text-muted">{{ priceAsOfLabel }}</span>
           </p>
         </div>
@@ -134,7 +150,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
           />
         </div>
         <div>
-          <label :for="`${testid}-price`" class="mb-1 block text-sm text-muted">{{ t("fields.pricePerShare", { ccy: txCurrency }) }}</label>
+          <label :for="`${testid}-price`" class="mb-1 block text-sm text-muted">{{ priceLabel }}</label>
           <input
             :id="`${testid}-price`"
             v-model="model.price"
@@ -149,6 +165,26 @@ import TickerBadge from "@/components/TickerBadge.vue"
         </div>
       </div>
 
+      <!-- §263 — the picker §66.2 assumed existed. A stock's transaction currency
+           is its listing currency, which the dialogs derive from the instrument
+           record; when that record has none, this select is the only input that
+           can fill it. Options come from the /api/currencies registry (never a
+           hardcoded list), and the hint is the plain-language replacement for the
+           server's validator string that used to appear after a `currency: ""`
+           POST. -->
+      <label class="mb-4 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-muted">{{ t("fields.transactionCurrency") }}</span>
+        <CurrencySelect
+          :model-value="txCcy"
+          :allow-empty="true"
+          :empty-label="t('fields.currencyPick')"
+          :aria-label="t('fields.transactionCurrency')"
+          :testid="`${testid}-tx-currency`"
+          @update:model-value="(v: string) => emit('update:tx-currency', normalizeCurrency(v) ?? '')"
+        />
+        <span v-if="!currencyOk" class="text-xs text-danger">{{ t("fields.currencyRequired") }}</span>
+      </label>
+
       <label :for="`${testid}-fees`" class="mb-1 block text-sm text-muted">{{ t("fields.transactionFees") }}</label>
       <FeeFields
         v-model:fees="model.fees"
@@ -161,9 +197,9 @@ import TickerBadge from "@/components/TickerBadge.vue"
 
       <FxRateFields
         :leg="t('addPosition.legTransaction')"
-        :from="txCurrency"
+        :from="txCcy"
         :to="paymentCurrency ?? ''"
-        :hidden="!paymentCurrency || paymentCurrency === txCurrency"
+        :hidden="!paymentCurrency || !currencyOk || paymentCurrency === txCcy"
         :date="model.date"
         v-model:rate-source="model.rateSource"
         v-model:rate="model.exchangeRate"
@@ -176,7 +212,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
         :from="model.feeCurrency"
         :to="paymentCurrency ?? ''"
         :date="model.date"
-        :hidden="model.feesType !== 'fixed' || model.feeCurrency === txCurrency || model.feeCurrency === paymentCurrency"
+        :hidden="model.feesType !== 'fixed' || !currencyOk || model.feeCurrency === txCcy || model.feeCurrency === paymentCurrency"
         v-model:rate-source="model.feeRateSource"
         v-model:rate="model.feeExchangeRate"
         :testid="`${testid}-fee-fx`"
@@ -207,7 +243,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
         </div>
       </dl>
 
-      <slot name="footer" :total-cost="tf.totalCost.value" :fee-value="tf.feeValue.value" :fee-in-usd="tf.feeInUsd.value" :tx-rate="tf.txRateValue.value" />
+      <slot name="footer" :total-cost="tf.totalCost.value" :fee-value="tf.feeValue.value" :fee-in-usd="tf.feeInUsd.value" :tx-rate="tf.txRateValue.value" :currency-ok="currencyOk" />
     </div>
   </form>
 </template>

@@ -49,6 +49,21 @@ test("locale=pl renders the shell, a table and a dialog in Polish", async ({ pag
   await expect(chooser.getByTestId("add-position-instrument")).toContainText("Akcje, ETF lub krypto")
   await expect(chooser.getByTestId("add-position-option")).toContainText("Opcja")
   await expect(chooser.getByTestId("add-position-cfd")).toContainText("CFD")
+
+  // §263 — the transaction-currency picker the add-position form now carries is
+  // bilingual like the rest of the dialog.
+  await chooser.getByTestId("add-position-instrument").click()
+  await expect(page.getByRole("dialog", { name: "Szukaj instrumentów" })).toBeVisible()
+  await page.getByTestId("instrument-search").fill("AAPL")
+  await page
+    .getByRole("dialog", { name: "Szukaj instrumentów" })
+    .getByRole("button", { name: /AAPL/ })
+    .first()
+    .click()
+  const stock = page.getByRole("dialog", { name: "Kup pozycję" })
+  await expect(stock).toBeVisible()
+  await expect(stock.getByText("Waluta transakcji")).toBeVisible()
+  await expect(stock.getByTestId("add-position-tx-currency")).toBeVisible()
 })
 
 test("locale=pl formats numbers the Polish way", async ({ page }) => {

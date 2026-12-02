@@ -354,6 +354,8 @@
     "currentPrice": "current price",
     "closeOn": "close on {date}",
     "addPositionError": "Failed to add position",
+    "currencyRequired": "Set the transaction currency before saving.",
+    "invalidValuesError": "Some of the values you entered are not valid — check the currency and amounts.",
     "addOptionError": "Failed to add option",
     "addCfdError": "Failed to add CFD"
   },
@@ -392,6 +394,10 @@
     "purchaseDate": "Purchase Date",
     "quantity": "Quantity",
     "pricePerShare": "Price per share ({ccy})",
+    "pricePerShareNoCcy": "Price per share",
+    "transactionCurrency": "Transaction currency",
+    "currencyPick": "Choose…",
+    "currencyRequired": "Set the transaction currency to continue.",
     "transactionFees": "Transaction Fees",
     "sharesTimesPrice": "Shares × Price",
     "feeLabel": "Fee ({ccy})",
@@ -653,6 +659,8 @@
     "loadError": "Failed to load transactions",
     "deleteError": "Failed to delete transaction",
     "addError": "Failed to add transaction",
+    "currencyRequired": "Set the transaction currency before adding the transaction.",
+    "invalidValuesError": "Some of the values you entered are not valid — check the currency and amounts.",
     "currentPrice": "current price"
   },
   "editTx": {

@@ -4,7 +4,8 @@ import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import { createPortfolioPosition, createPortfolioTransaction, updatePortfolioPosition, removePortfolioPosition } from "@/api/portfolios"
 import { usePortfolioStore } from "@/stores/portfolios"
-import { formatCurrency } from "@/utils/format"
+import { formatCurrency, normalizeCurrency } from "@/utils/format"
+import { isRawValidatorMessage } from "@/utils/validationMessage"
 import InstrumentSearchModal from "@/modules/instruments/InstrumentSearchModal.vue"
 import { getQuote, getHistoricalClose, getInstrumentDetail } from "@/api/instruments"
 import FeeFields from "@/components/FeeFields.vue"
@@ -106,6 +107,11 @@ watch(
       if (!currenciesStore.loaded) void currenciesStore.load()
       if (props.positionAction) {
         const { kind, position } = props.positionAction
+        // §263 — "what currency is this trade in" has exactly one honest answer
+        // here: the position's own listing currency. When the record has none,
+        // TX_CCY stays empty and the picker in the shared form is the only way to
+        // fill it; the submit below is gated on it.
+        const ccy = normalizeCurrency(position.instrumentCurrency) ?? ""
         priceTouched.value = false
         stockForm.value = {
           symbol: position.symbol,
@@ -114,14 +120,14 @@ watch(
           price: String(position.currentPrice ?? ""),
           fees: "0",
           feesType: "fixed",
-          feeCurrency: position.instrumentCurrency ?? "",
+          feeCurrency: ccy,
           feeRateSource: "automatic",
           feeExchangeRate: "",
           rateSource: "automatic",
           exchangeRate: "",
           date: new Date().toISOString().slice(0, 10),
         }
-        TX_CCY.value = position.instrumentCurrency ?? ""
+        TX_CCY.value = ccy
         step.value = "stock"
         void triggerLoadMarketPrice()
       } else {
@@ -131,7 +137,7 @@ watch(
   },
 )
 
-const TX_CCY = ref("USD") // reactive: updated when instrument is selected
+const TX_CCY = ref("") // §263 — resolved from the instrument record, never guessed
 const marketPrice = ref<number | null>(null)
 const quotePrice = ref<number | null>(null)
 const priceTouched = ref(false)
@@ -140,16 +146,19 @@ const pendingMarketPrice = ref<Promise<void> | null>(null)
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-async function applyInstrumentCurrency(symbol: string): Promise<void> {
+async function resolveInstrumentCurrency(symbol: string): Promise<string> {
+  // §263 — clear first: a second search in the same dialog must not inherit the
+  // previous instrument's currency.
+  TX_CCY.value = ""
   try {
     const detail = await getInstrumentDetail(symbol)
-    const ccy = detail.currency?.toUpperCase() || ""
-    TX_CCY.value = ccy
-    stockForm.value.feeCurrency = ccy
+    TX_CCY.value = normalizeCurrency(detail.currency) ?? ""
+    return TX_CCY.value
   } catch {
     // §66.2 — no fallback currency. If the instrument's currency cannot be read,
     // the select stays empty and the user picks one; guessing USD here is what
     // put a wrong symbol on every amount in this dialog.
+    return ""
   }
 }
 
@@ -236,7 +245,7 @@ function onSearchClose() {
   if (step.value === null && pendingStep) step.value = pendingStep
 }
 
-function onSearchAdd(symbol: string, name: string) {
+async function onSearchAdd(symbol: string, name: string) {
   showSearch.value = false
   if (pendingStep === "stock") {
     priceTouched.value = false
@@ -256,7 +265,10 @@ function onSearchAdd(symbol: string, name: string) {
     }
     step.value = "stock"
     error.value = null
-    void applyInstrumentCurrency(symbol)
+    // §263 — the fee currency follows the trade currency. "USD" above is only a
+    // placeholder until the instrument record answers; if it cannot, the field
+    // is left empty and the picker shows "Choose…" rather than a stale USD.
+    stockForm.value.feeCurrency = await resolveInstrumentCurrency(symbol)
     void triggerLoadMarketPrice()
   } else if (pendingStep === "option") {
     optionPending.value = { symbol, name }
@@ -279,6 +291,9 @@ function onSearchAdd(symbol: string, name: string) {
     }
     step.value = "option"
     error.value = null
+    // §263 — the underlying's currency is the option's trading currency for the
+    // FX legs below, so resolve it the same way.
+    optionForm.value.feeCurrency = await resolveInstrumentCurrency(symbol)
   }
   pendingStep = "chooser"
 }
@@ -311,7 +326,15 @@ function optionSymbol(): string {
 async function submitStock() {
   const symbol = stockForm.value.symbol.toUpperCase()
   const quantity = Number(stockForm.value.quantity)
+  const txCcy = normalizeCurrency(TX_CCY.value) ?? ""
   if (!symbol || !quantity) return
+  if (!txCcy) {
+    // §263 — an empty currency used to go to the server and come back as
+    // "Too small: expected string to have exactly 3 characters". The dialog now
+    // says in its own words what is missing and does not send the request.
+    error.value = t("addPosition.currencyRequired")
+    return
+  }
   busy.value = true
   error.value = null
   try {
@@ -324,7 +347,7 @@ async function submitStock() {
         quantity,
         price: Number(stockForm.value.price) || 0,
         positionId: position.id,
-        currency: position.instrumentCurrency || "",
+        currency: txCcy,
         executedAt: stockForm.value.date ? new Date(stockForm.value.date).toISOString() : undefined,
         // §87.5 — sent even when false: omitting it would be read as "the caller
         // does not know", and the server treats an explicit false as the user's
@@ -334,7 +357,7 @@ async function submitStock() {
       if (stockForm.value.feesType === "fixed" && Number(stockForm.value.fees) > 0) {
         txPayload.fees = Number(stockForm.value.fees)
         txPayload.feesType = "fixed"
-        const instCcy = position.instrumentCurrency ?? ""
+        const instCcy = txCcy
         if (stockForm.value.feeCurrency !== instCcy) {
           txPayload.feeCurrency = stockForm.value.feeCurrency
           txPayload.feeRateSource = stockForm.value.feeRateSource
@@ -367,28 +390,33 @@ async function submitStock() {
       close()
       await store.fetchPositions(props.portfolioId)
     } else {
+      // §263 — a fee currency the instrument record never declared is "". The
+      // schema requires a 3-letter code, so sending it verbatim comes back as the
+      // validator's own sentence; only a real code rides along.
+      const feeCcy = normalizeCurrency(stockForm.value.feeCurrency) ?? ""
       await createPortfolioPosition(props.portfolioId, {
         symbol,
         quantity,
         price: stockForm.value.price ? Number(stockForm.value.price) : undefined,
         assetType: "STOCK",
-        currency: TX_CCY.value,
-        instrumentCurrency: TX_CCY.value,
+        currency: txCcy,
+        instrumentCurrency: txCcy,
         fees: stockFeeValue.value || undefined,
         feesType: stockForm.value.feesType,
-        feeCurrency: stockForm.value.feesType === "fixed" ? stockForm.value.feeCurrency : undefined,
+        feeCurrency: stockForm.value.feesType === "fixed" && feeCcy ? feeCcy : undefined,
         rateSource: stockForm.value.rateSource,
         exchangeRate:
           stockForm.value.rateSource === "manual" && stockForm.value.exchangeRate
             ? Number(stockForm.value.exchangeRate)
             : undefined,
         feeRateSource:
-          stockForm.value.feesType === "fixed" && stockForm.value.feeCurrency !== TX_CCY.value
+          stockForm.value.feesType === "fixed" && feeCcy && feeCcy !== txCcy
             ? stockForm.value.feeRateSource
             : undefined,
         feeExchangeRate:
           stockForm.value.feesType === "fixed" &&
-          stockForm.value.feeCurrency !== TX_CCY.value &&
+          feeCcy &&
+          feeCcy !== txCcy &&
           stockForm.value.feeRateSource === "manual" &&
           stockForm.value.feeExchangeRate
             ? Number(stockForm.value.feeExchangeRate)
@@ -402,7 +430,7 @@ async function submitStock() {
       await store.fetchPositions(props.portfolioId)
     }
   } catch (err) {
-    error.value = err instanceof Error ? err.message : t("addPosition.addPositionError")
+    error.value = describeError(err, "addPosition.addPositionError")
   } finally {
     busy.value = false
   }
@@ -448,7 +476,7 @@ async function submitOption() {
     close()
     emit("added")
   } catch (err) {
-    error.value = err instanceof Error ? err.message : t("addPosition.addOptionError")
+    error.value = describeError(err, "addPosition.addOptionError")
   } finally {
     busy.value = false
   }
@@ -484,6 +512,15 @@ function close() {
   showSearch.value = false
   error.value = null
   emit("close")
+}
+
+/** §263 — one error-shape rule for every submit path in this dialog: the API's
+ * zod sentence is never shown to a user, and a message that is neither a plain
+ * server string nor a recognisable validator issue falls back to the dialog's
+ * own generic copy. */
+function describeError(err: unknown, fallbackKey: string): string {
+  if (err instanceof Error && isRawValidatorMessage(err.message)) return t("addPosition.invalidValuesError")
+  return err instanceof Error ? err.message : t(fallbackKey)
 }
 
 const stockDialogLabel = computed(() =>
@@ -569,14 +606,14 @@ import TickerBadge from "@/components/TickerBadge.vue"
           :price-loading="priceLoading"
           :price-as-of-label="priceAsOfLabel"
           :target-currency="targetCurrency"
-          :tx-currency="TX_CCY"
           :testid="'add-position'"
           v-model:form="stockForm"
+          v-model:tx-currency="TX_CCY"
           @price-input="onPriceInput"
           @view-chart="goResearch"
           @submit="submitStock"
         >
-          <template #footer="{ totalCost }">
+          <template #footer="{ totalCost, currencyOk }">
             <label class="mb-3 flex items-start gap-2 text-sm text-muted">
               <input
                 id="add-pos-cash-leg"
@@ -595,7 +632,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
             <p v-if="error" class="mb-3 text-sm text-danger">{{ error }}</p>
             <div class="flex justify-end gap-2">
               <button type="button" class="btn-ghost" @click="close">{{ t("addPosition.cancel") }}</button>
-              <button type="submit" class="btn-primary" :disabled="busy || !stockForm.symbol || !Number(stockForm.quantity)">
+              <button type="submit" class="btn-primary" :disabled="busy || !stockForm.symbol || !Number(stockForm.quantity) || !currencyOk">
                 {{ busy ? t("addPosition.saving") : positionAction
                   ? t("addPosition.buySellFor", { action: positionAction.kind === 'buy' ? t('addPosition.buy') : t('addPosition.sell'), value: formatCurrency(totalCost, TX_CCY) })
                   : t("addPosition.buyFor", { value: formatCurrency(totalCost, TX_CCY) })
