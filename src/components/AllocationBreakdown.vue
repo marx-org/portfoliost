@@ -107,8 +107,9 @@ const { t } = useI18n()
       </div>
       <component
         :is="collapsibleTables ? CollapsibleSection : 'div'"
-        class="card overflow-hidden"
+        :class="collapsibleTables ? '' : 'card overflow-hidden'"
         :data-testid="`${testid}-by-sector`"
+        :testid="collapsibleTables ? `${testid}-by-sector` : undefined"
         :title="collapsibleTables ? t('allocation.sectorWeights') : undefined"
       >
         <div v-if="!collapsibleTables" class="border-b border-border px-5 py-3">
@@ -136,8 +137,9 @@ const { t } = useI18n()
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <component
         :is="collapsibleTables ? CollapsibleSection : 'div'"
-        class="card overflow-hidden"
+        :class="collapsibleTables ? '' : 'card overflow-hidden'"
         :data-testid="`${testid}-by-asset-type`"
+        :testid="collapsibleTables ? `${testid}-by-asset-type` : undefined"
         :title="collapsibleTables ? t('allocation.byAssetType') : undefined"
       >
         <div v-if="!collapsibleTables" class="border-b border-border px-5 py-3">
@@ -155,8 +157,9 @@ const { t } = useI18n()
       </component>
       <component
         :is="collapsibleTables ? CollapsibleSection : 'div'"
-        class="card overflow-hidden"
+        :class="collapsibleTables ? '' : 'card overflow-hidden'"
         :data-testid="`${testid}-by-currency`"
+        :testid="collapsibleTables ? `${testid}-by-currency` : undefined"
         :title="collapsibleTables ? t('allocation.byCurrency') : undefined"
       >
         <div v-if="!collapsibleTables" class="border-b border-border px-5 py-3">

@@ -80,12 +80,28 @@ test("sector weights split sectors and reconcile to the position total @needs-ba
   const percent = body!.bySector.reduce((s, r) => s + (r.percent ?? 0), 0)
   expect(percent).toBeCloseTo(100, 1)
 
-  // The page renders the same breakdown.
+  // The page renders the same breakdown. The sector table lives in the shared
+  // AllocationBreakdown (Charting hides SectorAllocationChart's own table to
+  // avoid a duplicate), so the ids are the breakdown's, and CollapsibleSection
+  // gives the toggle and body their usual `-toggle` / `-body` suffixes.
   await page.goto(`/en/charting/allocation?accounts=${pf}`)
-  const table = page.getByTestId("charting-sector-allocation-table")
-  // Tables are collapsed by default, so only the chart is visible until expanded.
-  await expect(table.locator("tbody")).toBeHidden()
-  await page.getByTestId("charting-sector-allocation-table-toggle").click()
-  await expect(table).toBeVisible()
-  await expect(table.locator("tbody tr")).toHaveCount(body!.bySector.length)
+  const section = page.getByTestId("charting-allocation-breakdown-by-sector")
+  const toggle = page.getByTestId("charting-allocation-breakdown-by-sector-toggle")
+  const tableBody = page.getByTestId("charting-allocation-breakdown-by-sector-body")
+  // Companion tables are collapsed by default, so only the header shows until
+  // the user expands it (§136).
+  await expect(section).toBeVisible()
+  await expect(tableBody).toBeHidden()
+  await toggle.click()
+  await expect(tableBody).toBeVisible()
+  await expect(tableBody.locator("tbody tr")).toHaveCount(body!.bySector.length)
+  // The rendered weights are the payload's, in the payload's order.
+  const rendered = await tableBody.locator("tbody tr").evaluateAll((rows) =>
+    rows.map((r) => ({
+      sector: r.children[0].textContent?.trim() ?? "",
+      weight: Number(r.children[2].textContent?.replace("%", "")),
+    })),
+  )
+  expect(rendered.map((r) => r.sector)).toEqual(body!.bySector.map((s) => s.label ?? s.key))
+  expect(rendered.reduce((sum, r) => sum + r.weight, 0)).toBeCloseTo(100, 1)
 })
