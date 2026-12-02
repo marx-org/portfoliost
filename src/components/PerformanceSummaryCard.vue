@@ -85,6 +85,7 @@ function signClass(v: number | null | undefined): string {
 /** Plain-language rendering of the contract's withheld reasons. */
 function withheldText(reason: string | null | undefined): string {
   if (reason === "insufficient_history") return t("perf.withheldNoHistory")
+  if (reason === "no_capital") return t("perf.withheldNoCapital")
   if (reason === "invalid_data") return t("perf.withheldGaps")
   return t("perf.withheldNA")
 }

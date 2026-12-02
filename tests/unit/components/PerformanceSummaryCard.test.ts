@@ -77,6 +77,15 @@ describe("PerformanceSummaryCard", () => {
     expect(w.get('[data-testid="perf-summary-xirr-withheld"]').text()).toContain("not enough history")
   })
 
+  it("says nothing was invested when the fleet has no capital at all", async () => {
+    // #211 — the aggregate `no_capital` reason. Rendering it as the generic "not
+    // available" reads like a data gap; the honest explanation is that there is
+    // no money to annualise.
+    const w = mountCard({ performance: perf({ xirr: null, xirrWithheldReason: "no_capital" }) })
+    await flushPromises()
+    expect(w.get('[data-testid="perf-summary-xirr-withheld"]').text()).toContain("nothing invested yet")
+  })
+
   it("puts a tooltip on each field", async () => {
     const w = mountCard({})
     await flushPromises()
