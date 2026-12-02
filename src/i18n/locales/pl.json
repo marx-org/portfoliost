@@ -672,14 +672,14 @@
     "historicalPrice": "Cena historyczna ({date})",
     "purchaseDate": "Data zakupu",
     "quantity": "Liczba",
-    "pricePerShare": "Cena za udział ($)",
     "transactionFees": "Opłaty transakcyjne",
     "totalCost": "Koszt całkowity",
     "cancel": "Anuluj",
     "save": "Zapisz",
     "saving": "Zapisywanie...",
     "taxExceeds": "Podatek u źródła nie może przekraczać kwoty dywidendy brutto",
-    "updateError": "Nie udało się zaktualizować transakcji"
+    "updateError": "Nie udało się zaktualizować transakcji",
+    "invalidValuesError": "Niektóre wprowadzone wartości są nieprawidłowe — sprawdź walutę i kwoty."
   },
   "transfer": {
     "title": "Przenieś udziały",

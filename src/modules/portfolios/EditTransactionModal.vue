@@ -3,7 +3,8 @@ import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import { updatePortfolioTransaction } from "@/api/portfolios"
-import { formatCurrency, formatDate } from "@/utils/format"
+import { formatCurrency, formatDate, normalizeCurrency } from "@/utils/format"
+import { isRawValidatorMessage } from "@/utils/validationMessage"
 import { researchRoute } from "@/utils/research"
 import FeeFields from "@/components/FeeFields.vue"
 import FxRateFields from "@/components/FxRateFields.vue"
@@ -82,7 +83,9 @@ watch(
       price.value = props.transaction.price
       fees.value = props.transaction.fees ?? 0
       feesType.value = "fixed"
-      feeCurrency.value = props.transaction.feeCurrency || props.transaction.currency || ""
+      // §265 — inherit the transaction's own currency only when it really is one;
+      // otherwise the select stays empty and `feeCcy` keeps the PATCH clean.
+      feeCurrency.value = normalizeCurrency(props.transaction.feeCurrency) ?? txCcy.value
       rateSource.value = props.transaction.rateSource === "manual" ? "manual" : "automatic"
       exchangeRate.value = props.transaction.exchangeRate != null ? String(props.transaction.exchangeRate) : ""
       feeRateSource.value = props.transaction.feeRateSource === "manual" ? "manual" : "automatic"
@@ -111,10 +114,21 @@ const totalCost = computed(() => quantity.value * price.value + feeValue.value)
 const isDividend = computed(() => props.transaction?.type === "DIVIDEND")
 const dTotals = computed(() => dividendTotals(perShare.value, grossInput.value, perShareInput.value, quantityStr.value, taxes.value))
 const taxExceedsGross = computed(() => (isDividend.value ? dTotals.value.taxExceedsGross : false))
-const ccySymbol = computed(() => {
-  const ccy = (props.transaction?.currency ?? "").toUpperCase()
-  return currenciesStore.info(ccy)?.symbol ?? ccy
-})
+/**
+ * §265 — the transaction currency, resolved by the single test the formatter
+ * uses (§66.2). `""` is a real state here: a record whose currency is null or
+ * malformed has no currency, and the label, the FX legs and the PATCH must say
+ * so instead of assuming one. Before this the label was a frozen `($)`, so a
+ * PLN transaction was edited under a dollar sign, and an unset fee currency was
+ * sent as `""` — which `TransactionPatchSchema` (`feeCurrency: z.string().length(3)`)
+ * rejects with zod's own sentence.
+ */
+const txCcy = computed(() => normalizeCurrency(props.transaction?.currency) ?? "")
+const feeCcy = computed(() => normalizeCurrency(feeCurrency.value) ?? "")
+const priceLabel = computed(() =>
+  txCcy.value ? t("fields.pricePerShare", { ccy: txCcy.value }) : t("fields.pricePerShareNoCcy"),
+)
+const ccySymbol = computed(() => currenciesStore.info(txCcy.value)?.symbol ?? txCcy.value)
 
 function typeLabel(type: string): string {
   return type.charAt(0) + type.slice(1).toLowerCase()
@@ -136,17 +150,21 @@ async function submit() {
       fees: feeValue.value,
       executedAt: new Date(executedAt.value).toISOString(),
       feesType: feesType.value,
-      feeCurrency: feesType.value === "fixed" ? feeCurrency.value : undefined,
+      // §265 — only a real 3-letter code rides on the PATCH. `""` is rejected by
+      // `TransactionPatchSchema` and the user saw zod's sentence instead of the
+      // fee field.
+      feeCurrency: feesType.value === "fixed" && feeCcy.value ? feeCcy.value : undefined,
       rateSource: rateSource.value,
       exchangeRate:
         rateSource.value === "manual" && exchangeRate.value ? Number(exchangeRate.value) : undefined,
       feeRateSource:
-        feesType.value === "fixed" && feeCurrency.value !== props.transaction.currency
+        feesType.value === "fixed" && feeCcy.value && feeCcy.value !== txCcy.value
           ? feeRateSource.value
           : undefined,
       feeExchangeRate:
         feesType.value === "fixed" &&
-        feeCurrency.value !== props.transaction.currency &&
+        feeCcy.value &&
+        feeCcy.value !== txCcy.value &&
         feeRateSource.value === "manual" &&
         feeExchangeRate.value
           ? Number(feeExchangeRate.value)
@@ -155,10 +173,17 @@ async function submit() {
     })
     emit("saved")
   } catch (err) {
-    error.value = err instanceof Error ? err.message : t("editTx.updateError")
+    error.value = describeError(err)
   } finally {
     busy.value = false
   }
+}
+
+/** §263's rule, applied here: zod's own sentence is a developer diagnostic, not
+ * copy for a dialog. Hand-written server messages pass through unchanged. */
+function describeError(err: unknown): string {
+  if (err instanceof Error && isRawValidatorMessage(err.message)) return t("editTx.invalidValuesError")
+  return err instanceof Error ? err.message : t("editTx.updateError")
 }
 
 function goResearch() {
@@ -213,7 +238,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
         <template v-if="isDividend">
           <DividendFields
             testid="edit-tx"
-            :tx-ccy="transaction.currency"
+            :tx-ccy="txCcy"
             :ccy-symbol="ccySymbol"
             v-model:per-share="perShare"
             v-model:gross-total="grossInput"
@@ -228,8 +253,9 @@ import TickerBadge from "@/components/TickerBadge.vue"
           <template #before-summary>
               <FxRateFields
                 :leg="t('addPosition.legTransaction')"
-                :from="transaction.currency"
-                :to="targetCurrency"
+                :from="txCcy"
+                :to="targetCurrency ?? ''"
+                :hidden="!targetCurrency || !txCcy || targetCurrency === txCcy"
                 :date="executedAt"
                 v-model:rate-source="rateSource"
                 v-model:rate="exchangeRate"
@@ -249,7 +275,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
               <input id="etx-quantity" v-model.number="quantity" type="number" min="0" step="any" required class="input" />
             </div>
             <div>
-              <label for="etx-price" class="mb-1 block text-sm text-muted">{{ t("editTx.pricePerShare") }}</label>
+              <label for="etx-price" class="mb-1 block text-sm text-muted">{{ priceLabel }}</label>
               <input id="etx-price" v-model.number="price" type="number" min="0" step="any" required class="input" />
             </div>
           </div>
@@ -265,8 +291,9 @@ import TickerBadge from "@/components/TickerBadge.vue"
 
           <FxRateFields
             :leg="t('addPosition.legTransaction')"
-            :from="transaction.currency"
-            :to="targetCurrency"
+            :from="txCcy"
+            :to="targetCurrency ?? ''"
+            :hidden="!targetCurrency || !txCcy || targetCurrency === txCcy"
             :date="executedAt"
             v-model:rate-source="rateSource"
             v-model:rate="exchangeRate"
@@ -275,10 +302,10 @@ import TickerBadge from "@/components/TickerBadge.vue"
 
           <FxRateFields
             :leg="t('addPosition.legFee')"
-            :from="feeCurrency"
-            :to="transaction.currency"
+            :from="feeCcy"
+            :to="txCcy"
             :date="executedAt"
-            :hidden="feesType !== 'fixed' || feeCurrency === transaction.currency"
+            :hidden="feesType !== 'fixed' || !feeCcy || feeCcy === txCcy"
             v-model:rate-source="feeRateSource"
             v-model:rate="feeExchangeRate"
             testid="edit-tx-fee-fx"
@@ -290,7 +317,7 @@ import TickerBadge from "@/components/TickerBadge.vue"
           </div>
         </template>
 
-        <p v-if="error" class="mb-3 text-sm text-danger">{{ error }}</p>
+        <p v-if="error" class="mb-3 text-sm text-danger" data-testid="edit-tx-error">{{ error }}</p>
 
         <div class="flex justify-end gap-2">
           <button type="button" class="btn-ghost" @click="emit('close')">{{ t("editTx.cancel") }}</button>

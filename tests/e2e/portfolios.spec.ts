@@ -188,7 +188,9 @@ test("editing an investing transaction opens example-service-style modal and sav
   await expect(dialog.getByText("Historical Price", { exact: false })).toBeVisible()
 
   await dialog.getByLabel("Quantity").fill("5")
-  await dialog.getByLabel("Price per share ($)").fill("100")
+  // §265 — the label carries the transaction's currency now, so match the field
+  // by its stable prefix rather than the frozen "($)".
+  await dialog.getByLabel(/^Price per share/).fill("100")
   // zero the inherited fee so the total is exactly quantity × price
   await dialog.locator("#etx-fees").fill("0")
   // total cost may coincide with the edited symbol's market-price header
