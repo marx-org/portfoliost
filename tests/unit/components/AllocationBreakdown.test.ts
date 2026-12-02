@@ -29,6 +29,9 @@ describe("AllocationBreakdown", () => {
     })
 
     for (const field of ["by-sector", "by-asset-type", "by-currency"]) {
+      // The section keeps its own id (charting-scope.spec.ts locates it), and
+      // CollapsibleSection adds the toggle/body pair on top of it.
+      wrapper.get(`[data-testid="charting-allocation-breakdown-${field}"]`)
       const toggle = wrapper.get(`[data-testid="charting-allocation-breakdown-${field}-toggle"]`)
       const body = wrapper.get(`[data-testid="charting-allocation-breakdown-${field}-body"]`)
       expect(toggle.attributes("aria-expanded")).toBe("false")
