@@ -10,6 +10,9 @@ Portfoliost-specific guidelines (parent `../AGENTS.md` has shared rules).
 - **Replace premium features with real content.** Where example-service gates a feature behind a premium plan, ship a working non-gated version with reasonable guessed content instead of a paywall (e.g. AI portfolio insights, statistics).
 - **Currency selectors are fed exclusively by the `/api/currencies` registry (`useCurrenciesStore`); never hardcode currency lists.**
 - FX conversion math must go through `@marx-org/contracts/fx` — never re-implement cross-rate/settlement formulas locally (D27).
+- **Every new surface ships in both languages.** The SPA is English (default) + Polish; there is no such thing as an English-only screen, dialog, tooltip, `placeholder`, `title` or `aria-label` any more. Add the `en` and `pl` keys in the same commit as the markup — `tests/unit/i18n/catalogue.test.ts` fails the build on a missing key, an empty value, a wrong plural-form count (en 2, pl 3) or a placeholder-name mismatch, so "I'll translate it later" does not survive CI.
+- **Charts, tables and labels obey the profile's language and currency.** A chart's axis, series names, tooltips, table headers and empty-state copy resolve through `t()` at render time — never a frozen constant, and never a template literal that interpolates a number. Money and percentages go through `@/utils/format` (locale-aware `en-US` / `pl-PL`), and a chart denominated in the display currency converts through `useDisplayConversion`, not a local × rate. Series names built in `<script setup>` call `t()` where they are built, so switching language re-renders them.
+- **Data stays untranslated; copy does not.** API enum values, dataset names (`openst.bond_series`), currency codes, option-type values (`CALL`), index proper names (`S&P 500`) and `<option value>` attributes are keys, not copy — translate the label, never the value.
 
 ## Tech stack
 
