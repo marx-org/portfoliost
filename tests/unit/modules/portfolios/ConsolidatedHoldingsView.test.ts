@@ -168,6 +168,8 @@ describe("ConsolidatedHoldingsView", () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain("aggregate unavailable")
-    expect(wrapper.get("button.btn-secondary").text()).toBe("Retry")
+    // The strip's anonymize toggle is also a btn-secondary now, so the retry
+    // button is addressed by its testid, not by class.
+    expect(wrapper.get('[data-testid="holdings-retry"]').text()).toBe("Retry")
   })
 })
