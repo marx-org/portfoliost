@@ -59,6 +59,25 @@ test("anonymize masks money on portfolios and charting, never on research @needs
   await page.getByTestId("charting-cash-history-table-toggle").click()
   await expect(cashSection).toContainText(MASK, { timeout: 30_000 })
 
+  // The charts' y-axis TICKS are money too — they must mask, not leak the
+  // magnitudes. This is the surface that bypassed the formatter gate until the
+  // mask reached chartFormat (axis labels rendered their own Intl call). The
+  // axis TITLE (`.apexcharts-yaxis-title-text`, e.g. "Cash balance (USD)") is
+  // a label carrying the currency code, not an amount, so it stays unmasked.
+  await expect
+    .poll(
+      async () => {
+        const labels = (
+          await page.$$eval(".apexcharts-yaxis text.apexcharts-yaxis-label", (ts) =>
+            ts.map((t) => (t.textContent ?? "").trim()),
+          )
+        ).filter(Boolean)
+        return labels.length > 0 && labels.every((l) => l === MASK)
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true)
+
   // ── research page: out of scope — real values, no mask anywhere ───────────
   await page.goto("/en/research/SNT.WA/general/overview")
   await expect(page.getByRole("heading", { name: "Price Chart" })).toBeVisible({ timeout: 30_000 })

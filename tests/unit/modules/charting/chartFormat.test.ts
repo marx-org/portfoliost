@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
+import { createPinia, setActivePinia } from "pinia"
 import { axisCurrency, axisPercent, labelCurrency, labelPercent } from "@/modules/charting/chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 describe("chartFormat", () => {
   it("formats axis currency compactly without float noise", () => {
@@ -27,5 +29,40 @@ describe("chartFormat", () => {
     expect(labelCurrency(undefined, "USD")).toBe("")
     expect(axisPercent(null)).toBe("")
     expect(labelPercent(null)).toBe("")
+  })
+})
+
+// #272 — axis ticks and data labels are money too. They rendered through their
+// own Intl call until the mask gate reached chartFormat, leaking the real
+// magnitudes on the most prominent surface of every charting page.
+describe("chartFormat (#272 — the anonymize mask)", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+    const s = useAnonymizeStore()
+    s.setEnabled(true)
+    s.setInScope(true)
+  })
+
+  it("axis ticks and data labels render the fixed mask while in scope", () => {
+    expect(axisCurrency(1234567, "USD")).toBe("****")
+    expect(axisCurrency(80, "PLN")).toBe("****")
+    expect(labelCurrency(1234.5678, "USD")).toBe("****")
+  })
+
+  it("an out-of-scope route keeps real values with the toggle on", () => {
+    useAnonymizeStore().setInScope(false) // research/admin
+    expect(axisCurrency(1234567, "USD")).toContain("1.2M")
+    expect(labelCurrency(1234.5678, "USD")).toContain("1.2K")
+  })
+
+  it("percent ticks and labels are never masked", () => {
+    expect(axisPercent(80)).not.toBe("****")
+    expect(labelPercent(8.13)).not.toBe("****")
+  })
+
+  it("missing points still render an empty label, masked or not", () => {
+    expect(axisCurrency(null, "USD")).toBe("")
+    expect(labelCurrency(undefined, "USD")).toBe("")
   })
 })

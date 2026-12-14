@@ -13,7 +13,7 @@
 export { axisTitle, chartTitle, withSharedChart } from "@/utils/chartOptions"
 
 import { i18n, type Locale } from "@/i18n"
-import { formatNumber } from "@/utils/format"
+import { formatNumber, moneyMasked, MONEY_MASK } from "@/utils/format"
 
 /** The Intl BCP-47 tag for the active UI locale (en-US / pl-PL). */
 function intlLocale(): string {
@@ -23,6 +23,10 @@ function intlLocale(): string {
 /** Compact currency, keeping at most one decimal and trimming a trailing `.0`. */
 function compactCurrency(value: number | null | undefined, currency: string): string {
   if (value == null || Number.isNaN(value)) return ""
+  // #272 — axis ticks and data labels are money too: with the anonymize mask
+  // on and the route in scope they render the same fixed mask as the formatters
+  // (the store is route-aware, so out-of-scope pages keep real values).
+  if (moneyMasked()) return MONEY_MASK
   const ccy = /^[A-Za-z]{3}$/.test(currency ?? "") ? currency.toUpperCase() : null
   const formatted = ccy
     ? new Intl.NumberFormat(intlLocale(), {

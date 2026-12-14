@@ -34,6 +34,11 @@ function moneyMasked(): boolean {
   return useAnonymizeStore().masked
 }
 
+// Exported for the charting axis/label helpers (chartFormat.ts), which render
+// currency amounts outside this module: #272's mask must cover every money
+// surface, and the gate stays single-sourced here (D1).
+export { MONEY_MASK, moneyMasked }
+
 /** §66.2 — a currency is NEVER guessed (plan §66).
  *
  * `currency` is a required parameter on purpose: making it required is what
