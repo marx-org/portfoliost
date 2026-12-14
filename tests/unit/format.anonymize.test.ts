@@ -48,6 +48,15 @@ describe("format (#272 — the anonymize mask)", () => {
   })
 
   it("quantities, percentages, plain numbers and dates are never masked", () => {
+    // flag on + route in scope (set in beforeEach): the strongest case for an
+    // accidental mask — these four must still render their real values.
+    expect(formatQuantity(1234.5678)).not.toBe("****")
+    expect(formatPercent(12.34)).not.toBe("****")
+    expect(formatNumber(1234.5)).not.toBe("****")
+    expect(formatDate("2026-12-14T00:00:00Z")).not.toBe("****")
+    // flag off: same inputs, same unmasked outputs — the gate never touches
+    // these formatters in either state (acceptance: "unchanged in both cases").
+    useAnonymizeStore().setEnabled(false)
     expect(formatQuantity(1234.5678)).not.toBe("****")
     expect(formatPercent(12.34)).not.toBe("****")
     expect(formatNumber(1234.5)).not.toBe("****")
