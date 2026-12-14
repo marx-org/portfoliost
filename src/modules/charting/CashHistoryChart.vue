@@ -12,6 +12,7 @@ import type { components } from "@/api/types"
 import { formatCurrency } from "@/utils/format"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { axisCurrency, axisTitle, chartTitle, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 type CashSeries = components["schemas"]["ChartCashSeries"]
 type Point = { date: string; balance: number }
@@ -29,6 +30,10 @@ const rows = computed(() => props.series ?? [])
 const { t } = useI18n()
 const accounts = computed(() => rows.value.filter((s) => s.key !== "__total__"))
 const total = computed(() => rows.value.find((s) => s.key === "__total__"))
+
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
 
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "line" as const, height: 340, toolbar: { show: false }, zoom: { enabled: false } },
@@ -69,7 +74,7 @@ function latest(s: CashSeries): Point | undefined {
     <template v-if="accounts.length">
       <div class="card p-6" :data-testid="`${testid}-chart`">
         <h2 class="sr-only">{{ t("charts.brokerCashBalances") }}</h2>
-        <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
+        <component :is="'apexchart'" :key="anonymize.masked ? 'masked' : 'visible'" :options="chartOptions" :series="chartSeries" />
       </div>
       <CollapsibleSection :title="t('charts.cashBalances')" :testid="`${testid}-table`">
         <table class="w-full text-sm">

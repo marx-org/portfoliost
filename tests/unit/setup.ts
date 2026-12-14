@@ -1,5 +1,6 @@
 import { vi } from "vitest"
 import { config } from "@vue/test-utils"
+import { createPinia, setActivePinia } from "pinia"
 import { i18n } from "@/i18n"
 
 // Every component now calls useI18n(), so a mount without the plugin throws
@@ -21,6 +22,14 @@ const emptyJsonResponse = () =>
   })
 
 beforeEach(() => {
+  // #272 — components increasingly read Pinia stores directly at setup time
+  // (the anonymize toggle rides in shared chrome: the investments strip, the
+  // charting toolbar, the charts' remount keys), and a store lookup without an
+  // active Pinia throws. Install a FRESH pinia per test — the same "install
+  // globally rather than editing N per-file mount calls" logic as the i18n
+  // plugin above; a fresh one keeps store state from leaking between tests.
+  // Tests that need a specific store state still setActivePinia themselves.
+  setActivePinia(createPinia())
   localStorage.clear()
   vi.restoreAllMocks()
   globalThis.fetch = (() => Promise.resolve(emptyJsonResponse())) as typeof globalThis.fetch

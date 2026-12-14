@@ -7,7 +7,8 @@ import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
 import { useDisplayConversion } from "@/composables/useDisplayConversion"
 import { storeToRefs } from "pinia"
 import { removePortfolioPosition, getPortfolioTransactions } from "@/api/portfolios"
-import { formatAmount, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedAmount } from "@/utils/format"
+import { formatAmount, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedAmount, MONEY_MASK } from "@/utils/format"
+import { useAnonymizeStore } from "@/stores/anonymize"
 import { researchRoute } from "@/utils/research"
 import type { PortfolioPositions } from "@/api/types"
 import TickerBadge from "@/components/TickerBadge.vue"
@@ -45,6 +46,10 @@ const router = useRouter()
 const { t } = useI18n()
 const store = usePortfolioStore()
 const displayCurrencyStore = useDisplayCurrencyStore()
+// #272 (owner, 2026-12-14) — the position list masks the NUMBER OF STOCKS
+// (your holding) but never the price (market data): quantity goes through the
+// mask here, the price cells opt out via DualCurrencyCell's `marketPrice`.
+const anonymize = useAnonymizeStore()
 const { currency: displayCurrency } = storeToRefs(displayCurrencyStore)
 const id = computed(() => String(route.params.id ?? ""))
 const isGlobal = computed(() => props.mode === "global")
@@ -707,7 +712,7 @@ function onPickerSaved() {
                   <LabelChips v-if="pos.labels?.length" :labels="pos.labels" :max="4" class="mt-1" />
                 </td>
               </template>
-              <td v-if="visibleColumns.includes('quantity')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">{{ formatQuantity(pos.quantity) }}</td>
+              <td v-if="visibleColumns.includes('quantity')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">{{ anonymize.masked ? MONEY_MASK : formatQuantity(pos.quantity) }}</td>
               <td v-if="visibleColumns.includes('avgCost')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                 <DualCurrencyCell
                   :primary="pos.averageCostBasis"
@@ -722,6 +727,7 @@ function onPickerSaved() {
                   :primary-currency="pos.instrumentCurrency"
                   :converted="toDisplay((pos as any).convertedCurrentPrice)"
                   :display-currency="displayCurrency"
+                  market-price
                 />
               </td>
               <td v-if="visibleColumns.includes('marketValue')" class="whitespace-nowrap px-3 py-3 text-right tabular-nums">

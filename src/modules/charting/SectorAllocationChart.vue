@@ -21,6 +21,7 @@ import { useI18n } from "vue-i18n"
 import { formatCurrency, formatPercent } from "@/utils/format"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { axisTitle, chartTitle, labelCurrency, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 const props = withDefaults(
   defineProps<{
@@ -49,6 +50,10 @@ function percent(s: SectorSlice): number {
   return total.value > 0 ? (s.value / total.value) * 100 : 0
 }
 
+// #272 — the mask state rides in the remount key below: data labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
+
 const chartOptions = computed(() => withSharedChart({
   // Horizontal bars need vertical room per sector; 360 clipped long lists.
   chart: { type: "bar" as const, height: 420, toolbar: { show: false } },
@@ -73,7 +78,7 @@ const chartSeries = computed(() => [{ name: t("chartTable.seriesMarketValue"), d
     <template v-if="rows.length">
       <div class="card p-6" :data-testid="`${testid}-chart`">
         <h2 class="sr-only">{{ t("charts.sectorWeights") }}</h2>
-        <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
+        <component :is="'apexchart'" :key="anonymize.masked ? 'masked' : 'visible'" :options="chartOptions" :series="chartSeries" />
       </div>
       <CollapsibleSection v-if="showTable" :title="t('charts.sectorWeights')" :testid="`${testid}-table`">
         <table class="w-full text-sm">

@@ -15,6 +15,7 @@ import type { components } from "@/api/types"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { formatCurrency, formatPercent } from "@/utils/format"
 import { axisCurrency, axisTitle, chartTitle, labelCurrency, labelPercent, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 type Point = components["schemas"]["ChartIncomeAnnualPoint"]
 
@@ -27,6 +28,10 @@ const rows = computed(() => props.points ?? [])
 const { t } = useI18n()
 const currentYear = new Date().getUTCFullYear()
 const hasCurrentYear = computed(() => rows.value.some((p) => p.year === currentYear))
+
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
 
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "bar", height: 340 },
@@ -72,7 +77,7 @@ const chartSeries = computed(() => [
     <p v-if="hasCurrentYear" class="text-xs text-muted" data-testid="annual-ytd-note">
       {{ currentYear }} is year-to-date; its YoY compares a partial year to the prior full year (not annualised).
     </p>
-    <apexchart v-if="rows.length" type="bar" :options="chartOptions" :series="chartSeries" :height="340" />
+    <apexchart v-if="rows.length" :key="anonymize.masked ? 'masked' : 'visible'" type="bar" :options="chartOptions" :series="chartSeries" :height="340" />
     <p v-else class="text-sm text-muted">{{ t("charts.noIncomeData") }}</p>
     <CollapsibleSection v-if="rows.length" :title="t('charts.annualTotals')" testid="annual-income-chart-table">
       <table class="w-full text-sm">

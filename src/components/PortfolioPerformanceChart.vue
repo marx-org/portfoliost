@@ -8,6 +8,7 @@
 import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import { formatCompactCurrency, formatCurrency } from "@/utils/format"
+import { useAnonymizeStore } from "@/stores/anonymize"
 import { axisTitle, chartTitle, withSharedChart } from "@/utils/chartOptions"
 import type { PortfolioAnalytics } from "@/api/types"
 
@@ -76,6 +77,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ recompute: [] }>()
+
+// #272 — the mask state feeds `chartKey` below (stale-axis fix): the axis
+// labels are imperative ApexCharts DOM, so the chart must remount when the
+// toggle flips — the formatter closures read the gate at render time.
+const anonymize = useAnonymizeStore()
 
 const toPoint = (p: { date?: string; value?: number }): [number, number] => [new Date(p.date ?? "").getTime(), p.value ?? 0]
 
@@ -297,6 +303,10 @@ const chartKey = computed(() => {
   const tail = (pts?: Array<{ value?: number }>) => (pts?.at(-1)?.value ?? "").toString()
   return [
     props.currency,
+    // #272 (owner, 2026-12-14) — the axis labels are imperative ApexCharts DOM:
+    // flipping the anonymize toggle changes no series, so without the mask state
+    // in this key the chart keeps its stale labels until the next data swap.
+    anonymize.masked ? "masked" : "",
     props.color,
     props.height,
     props.title,

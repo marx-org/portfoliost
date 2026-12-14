@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import HoldingsTable from "@/components/HoldingsTable.vue"
 import LabelFilterBar from "@/components/LabelFilterBar.vue"
 import { usePortfolioStore } from "@/stores/portfolios"
+import { useAnonymizeStore } from "@/stores/anonymize"
 import * as portfoliosApi from "@/api/portfolios"
 
 vi.mock("vue-router", () => ({
@@ -48,9 +49,15 @@ function position(overrides: Record<string, unknown> = {}) {
   } as never
 }
 
-function mountTable(positions: never[], mode: "portfolio" | "global" = "global") {
+function mountTable(positions: never[], mode: "portfolio" | "global" = "global", anonymized = false) {
   const pinia = createPinia()
   setActivePinia(pinia)
+  if (anonymized) {
+    // #272 — the mask state the quantity cell and the formatters consult.
+    const anonymize = useAnonymizeStore()
+    anonymize.setEnabled(true)
+    anonymize.setInScope(true)
+  }
   if (mode === "portfolio") {
     const store = usePortfolioStore()
     store.detail = { currency: "USD" } as never
@@ -75,6 +82,26 @@ function range(wrapper: ReturnType<typeof mountTable>) {
   const p = wrapper.findAll("p").find((el) => /^\d+–\d+ of \d+$/.test(el.text().trim()))
   return p ? p.text().trim() : ""
 }
+
+describe("HoldingsTable — #272 anonymize: quantity masked, price real", () => {
+  it("masks the held quantity and the cost bases but never the price", async () => {
+    const wrapper = mountTable([position() as never], "global", true)
+    await flushPromises()
+    const text = rows(wrapper)[0].text()
+    expect(text).toContain("****") // quantity, average cost, market value…
+    expect(text).toContain("$100.00") // …but the price is market data: real
+    expect(text).not.toContain("$90.00") // average cost basis is masked
+    expect(text).not.toContain("$1,000.00") // market value is masked
+  })
+
+  it("shows the real quantity and price while the mask is off", async () => {
+    const wrapper = mountTable([position() as never], "global", false)
+    await flushPromises()
+    const text = rows(wrapper)[0].text()
+    expect(text).toContain("$100.00")
+    expect(text).not.toContain("****")
+  })
+})
 
 describe("HoldingsTable — §157 client-side search, paging and symbol scaling", () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { formatCurrency } from "@/utils/format"
+import { formatCurrency, formatPrice } from "@/utils/format"
 
 /**
  * Shows a primary value in its native currency; if the display/base currency
@@ -23,10 +23,18 @@ const props = defineProps<{
   converted?: number | null
   /** ISO 4217 code for the display currency (e.g. "USD") */
   displayCurrency?: string | null
+  /** #272 (owner, 2026-12-14) — this value is a per-unit PRICE (market data):
+   * it renders real values even while the anonymize mask is on. Set this for
+   * price columns; leave it off for amounts, values and cost bases, which are
+   * portfolio figures and stay masked. */
+  marketPrice?: boolean
 }>()
 
 const primaryCcy = computed(() => (props.primaryCurrency || "").toUpperCase())
 const displayCcy = computed(() => (props.displayCurrency || "").toUpperCase())
+
+/** Prices bypass the mask; every other currency value goes through the gate. */
+const fmt = computed(() => (props.marketPrice ? formatPrice : formatCurrency))
 
 /** Show the secondary row only when currencies genuinely differ */
 const showConverted = computed(
@@ -39,12 +47,12 @@ const showConverted = computed(
 
 <template>
   <span class="inline-flex flex-col items-end leading-tight">
-    <span class="tabular-nums">{{ formatCurrency(primary, primaryCcy) }}</span>
+    <span class="tabular-nums">{{ fmt(primary, primaryCcy) }}</span>
     <span
       v-if="showConverted"
       class="tabular-nums text-[11px] text-muted dark:text-muted"
     >
-      {{ formatCurrency(converted, displayCcy) }}
+      {{ fmt(converted, displayCcy) }}
     </span>
   </span>
 </template>

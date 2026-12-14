@@ -448,13 +448,15 @@ const colCount = computed(() =>
               <!-- Quantity -->
               <td class="px-5 py-3 text-right tabular-nums">{{ formatNumber(tx.quantity) }}</td>
 
-              <!-- Price -->
+              <!-- Price. #272 (owner, 2026-12-14): a transaction price is market
+                   data — it renders real values even while the mask is on. -->
               <td class="px-5 py-3 text-right tabular-nums">
                 <DualCurrencyCell
                   :primary="tx.price"
                   :primary-currency="tx.instrumentCurrency ?? tx.currency"
                   :converted="tx.convertedPrice"
                   :display-currency="tx.displayCurrency"
+                  market-price
                 />
               </td>
 
