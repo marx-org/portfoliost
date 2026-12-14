@@ -2,9 +2,16 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 const { t } = useI18n()
 const route = useRoute()
+
+// #272 — the anonymize toggle lives in the strip, not in one view's header:
+// every investments tab renders this component (landing tab included), so the
+// toggle is reachable wherever the mask applies. A header-only button was
+// invisible on the `/` landing tab — the owner opened the app and saw none.
+const anonymize = useAnonymizeStore()
 
 // §143 — `/en/investments` and `/en/investments/virtual-portfolios` render the
 // SAME InvestmentsView, so Vue reuses the instance across the navigation and
@@ -77,6 +84,19 @@ const tabs = computed(() => [
         {{ tab.label }}
       </router-link>
     </nav>
-    <button type="button" class="btn-ghost text-sm" disabled>{{ t("portfolios.importFromBroker") }}</button>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="btn-secondary text-sm"
+        :class="anonymize.enabled ? 'border-blue-600 bg-accent-soft text-accent-text dark:border-blue-600' : ''"
+        :aria-pressed="anonymize.enabled"
+        :title="t('portfolios.anonymizeHint')"
+        data-testid="anonymize-toggle"
+        @click="anonymize.toggle()"
+      >
+        {{ anonymize.enabled ? t("portfolios.anonymizeOff") : t("portfolios.anonymizeOn") }}
+      </button>
+      <button type="button" class="btn-ghost text-sm" disabled>{{ t("portfolios.importFromBroker") }}</button>
+    </div>
   </div>
 </template>

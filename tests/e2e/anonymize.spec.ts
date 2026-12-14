@@ -23,6 +23,13 @@ const MASK = "****"
 test("anonymize masks money on portfolios and charting, never on research @needs-backend (#272)", async ({ page }) => {
   await login(page)
 
+  // ── the landing tab carries the toggle: `/` redirects to accounts-balance,
+  // and the button lives in the shared InvestmentsTabs strip every tab renders
+  // (a header-only button was invisible on the landing tab — the owner opened
+  // the app and saw none).
+  await page.goto("/")
+  await expect(page.getByTestId("anonymize-toggle")).toBeVisible({ timeout: 30_000 })
+
   // ── portfolios page: money is visible, the toggle starts off ──────────────
   await page.goto("/en/investments")
   const tile = page.getByTestId("perf-summary-total-value")

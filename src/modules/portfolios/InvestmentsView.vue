@@ -9,7 +9,6 @@ import { useDisplayConversion } from "@/composables/useDisplayConversion"
 import { usePortfolioFreshness, usePortfolioValues } from "@/stores/portfolios"
 import { useCurrenciesStore } from "@/stores/currencies"
 import { useLabelsStore } from "@/stores/labels"
-import { useAnonymizeStore } from "@/stores/anonymize"
 import { storeToRefs } from "pinia"
 import { formatCurrency, formatPercent } from "@/utils/format"
 import { getMergedAnalytics } from "@/api/portfolios"
@@ -56,11 +55,6 @@ const currencySymbol = (code: string) => currenciesStore.info(code)?.symbol ?? c
 const displayCurrencyStore = useDisplayCurrencyStore()
 const { currency: displayCurrency } = storeToRefs(displayCurrencyStore)
 const showCurrencyMenu = ref(false)
-
-// #272 — the anonymize toggle. The button flips `enabled`; the router keeps
-// `inScope` in step on every navigation, and the currency formatters read
-// `masked` (= enabled && inScope) to decide whether to render "****".
-const anonymize = useAnonymizeStore()
 
 // §67.2 — the base→display conversion now comes from the ONE implementation
 // (useDisplayConversion, §66.3) instead of a second copy of the same
@@ -252,17 +246,6 @@ async function submitCreate() {
             </div>
           </template>
         </div>
-        <button
-          type="button"
-          class="btn-secondary text-sm"
-          :class="anonymize.enabled ? 'border-blue-600 bg-accent-soft text-accent-text dark:border-blue-600' : ''"
-          :aria-pressed="anonymize.enabled"
-          :title="t('portfolios.anonymizeHint')"
-          data-testid="anonymize-toggle"
-          @click="anonymize.toggle()"
-        >
-          {{ anonymize.enabled ? t("portfolios.anonymizeOff") : t("portfolios.anonymizeOn") }}
-        </button>
       </div>
     </div>
 

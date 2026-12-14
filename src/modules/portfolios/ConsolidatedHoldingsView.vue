@@ -45,7 +45,7 @@ onMounted(() => void refresh())
     <div v-if="loading && !positions.length" class="card p-6 text-sm text-muted">{{ t("portfolios.loadingHoldings") }}</div>
     <div v-else-if="error" class="card p-6">
       <p class="text-sm text-danger">{{ error }}</p>
-      <button type="button" class="btn-secondary mt-4 text-sm" @click="refresh">{{ t("portfolios.retry") }}</button>
+      <button type="button" class="btn-secondary mt-4 text-sm" data-testid="holdings-retry" @click="refresh">{{ t("portfolios.retry") }}</button>
     </div>
     <HoldingsTable
       v-else
