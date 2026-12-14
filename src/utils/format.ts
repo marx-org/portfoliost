@@ -1,3 +1,5 @@
+import { getActivePinia } from "pinia"
+import { useAnonymizeStore } from "@/stores/anonymize"
 import { i18n, type Locale } from "@/i18n"
 
 /** The Intl BCP-47 tag for the active UI locale. Polish uses `pl-PL` (comma
@@ -13,6 +15,25 @@ function intlLocale(): string {
   return INTL_LOCALE[active] ?? INTL_LOCALE.en
 }
 
+/**
+ * #272 — the render-layer money mask. When the anonymize toggle is on AND the
+ * current route is in scope (route meta `maskMoney` — portfolios + charting),
+ * every currency amount renders as this fixed mask: no magnitude, no decimals,
+ * no currency symbol leaks. Quantities, percentages and dates are never
+ * masked. Display-only (D6/D7): API payloads and exports keep the raw values,
+ * and this is screen-share privacy, not a security boundary.
+ *
+ * The `getActivePinia` guard keeps plain formatter calls — unit tests that do
+ * not install pinia, anything running before `app.use(pinia)` — on the
+ * unmasked path instead of throwing.
+ */
+const MONEY_MASK = "****"
+
+function moneyMasked(): boolean {
+  if (!getActivePinia()) return false
+  return useAnonymizeStore().masked
+}
+
 /** §66.2 — a currency is NEVER guessed (plan §66).
  *
  * `currency` is a required parameter on purpose: making it required is what
@@ -26,6 +47,7 @@ function intlLocale(): string {
  * number: visibly incomplete rather than confidently wrong. */
 export function formatCurrency(value: number | null | undefined, currency: string | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
+  if (moneyMasked()) return MONEY_MASK
   const ccy = normalizeCurrency(currency)
   if (!ccy) return new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
   return new Intl.NumberFormat(intlLocale(), { style: "currency", currency: ccy, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
@@ -53,6 +75,7 @@ export function formatAmount(value: number | null | undefined, currency: string 
 /** §48.6e B2 — signed variant of formatAmount (same no-silent-USD rule). */
 export function formatSignedAmount(value: number | null | undefined, currency: string | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
+  if (moneyMasked()) return MONEY_MASK // before the sign: "+" would leak the direction
   const sign = value > 0 ? "+" : ""
   return `${sign}${formatAmount(value, currency)}`
 }
@@ -80,6 +103,7 @@ export function formatPercent(value: number | null | undefined, digits = 2, with
 
 export function formatSignedCurrency(value: number | null | undefined, currency: string | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
+  if (moneyMasked()) return MONEY_MASK // before the sign: "+" would leak the direction
   const sign = value > 0 ? "+" : ""
   return `${sign}${formatCurrency(value, currency)}`
 }
@@ -91,6 +115,7 @@ export function formatCompact(value: number | null | undefined): string {
 
 export function formatCompactCurrency(value: number | null | undefined, currency: string | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
+  if (moneyMasked()) return MONEY_MASK
   const ccy = normalizeCurrency(currency)
   if (!ccy) return new Intl.NumberFormat(intlLocale(), { notation: "compact", maximumFractionDigits: 1 }).format(value)
   return new Intl.NumberFormat(intlLocale(), { style: "currency", currency: ccy, notation: "compact", maximumFractionDigits: 1 }).format(value)
