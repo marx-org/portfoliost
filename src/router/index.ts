@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router"
 import type { RouteLocationNormalized, RouteLocationRaw } from "vue-router"
 import { useAuthStore } from "@/stores/auth"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 const router = createRouter({
   history: createWebHistory(),
@@ -44,15 +45,24 @@ const router = createRouter({
       component: () => import("@/layout/AppLayout.vue"),
       meta: { requiresAuth: true },
       children: [
+        // #272 — `maskMoney` marks the route records whose rendered money obeys
+        // the anonymize toggle (portfolios + charting). The store reads it off
+        // router.currentRoute; a parent record covers its children through
+        // `matched`. Research, admin, settings and the public share page are
+        // deliberately NOT marked: market/system data, nothing to hide. The
+        // watchlist tab stays unmarked too — it shows market prices, not
+        // holdings, even though it sits in the investments strip.
         {
           path: "investments",
           name: "investments",
           component: () => import("@/modules/portfolios/InvestmentsView.vue"),
+          meta: { maskMoney: true },
         },
         {
           path: "investments/virtual-portfolios",
           name: "virtual-portfolios",
           component: () => import("@/modules/portfolios/InvestmentsView.vue"),
+          meta: { maskMoney: true },
         },
         {
           // §84 — new tab, first in the strip, and the `/` landing page.
@@ -60,11 +70,13 @@ const router = createRouter({
           path: "investments/accounts-balance",
           name: "accounts-balance",
           component: () => import("@/modules/portfolios/AccountsBalanceView.vue"),
+          meta: { maskMoney: true },
         },
         {
           path: "investments/holdings",
           name: "consolidated-holdings",
           component: () => import("@/modules/portfolios/ConsolidatedHoldingsView.vue"),
+          meta: { maskMoney: true },
         },
         {
           // §213 — the consolidated (all-portfolios) calendar. Aggregates every
@@ -72,6 +84,7 @@ const router = createRouter({
           path: "investments/calendar",
           name: "investments-calendar",
           component: () => import("@/modules/portfolios/ConsolidatedCalendarView.vue"),
+          meta: { maskMoney: true },
         },
         {
           // §83.6 — the cumulative (all-portfolios) Performance tab. A tab on the
@@ -80,16 +93,19 @@ const router = createRouter({
           path: "investments/performance",
           name: "investments-performance",
           component: () => import("@/modules/portfolios/TotalPerformanceView.vue"),
+          meta: { maskMoney: true },
         },
         {
           path: "investments/transactions",
           name: "transactions",
           component: () => import("@/modules/portfolios/TransactionsView.vue"),
+          meta: { maskMoney: true },
         },
         {
           path: "investments/transactions/cash",
           name: "transactions-cash",
           component: () => import("@/modules/portfolios/CashTransactionsView.vue"),
+          meta: { maskMoney: true },
         },
         {
           path: "investments/watchlist",
@@ -99,6 +115,7 @@ const router = createRouter({
         {
           path: "charting",
           component: () => import("@/modules/charting/ChartingLayout.vue"),
+          meta: { maskMoney: true },
           children: [
             { path: "", redirect: "/en/charting/performance" },
             { path: "performance", name: "charting-performance", component: () => import("@/modules/charting/ChartingPerformanceView.vue") },
@@ -136,6 +153,7 @@ const router = createRouter({
           path: "portfolios/:id",
           name: "portfolio-detail",
           component: () => import("@/modules/portfolios/PortfolioDetailView.vue"),
+          meta: { maskMoney: true },
           redirect: (to) => ({ name: "portfolio-holdings", params: to.params }),
           children: [
             {
@@ -395,5 +413,19 @@ export const authGuard = async (to: RouteLocationNormalized): Promise<AuthGuardR
 }
 
 router.beforeEach(authGuard)
+
+// #272 — the anonymize scope. On every committed navigation, push whether the
+// route we just landed on is one where the toggle masks money (route meta
+// `maskMoney`). `afterEach` fires synchronously after `currentRoute` is
+// committed and before Vue flushes the re-render, so the scope always matches
+// the route that renders and masked amounts never flash unmasked. The store is
+// mutated rather than the store reading the router: that keeps `@/router` (and
+// its `createRouter` call) out of the `format.ts → store` import graph, which
+// every component test loads.
+router.afterEach((to) => {
+  useAnonymizeStore().setInScope(
+    to.matched.some((record) => record.meta.maskMoney === true),
+  )
+})
 
 export default router
