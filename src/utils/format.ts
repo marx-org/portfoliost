@@ -53,6 +53,18 @@ export { MONEY_MASK, moneyMasked }
 export function formatCurrency(value: number | null | undefined, currency: string | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
   if (moneyMasked()) return MONEY_MASK
+  return formatPrice(value, currency)
+}
+
+/** #272 (owner, 2026-12-14) — a per-unit PRICE: market data, never masked.
+ *
+ * Same §66.2 rules as `formatCurrency` (required currency, never guessed, bare
+ * number when unknown), minus the mask: the position list and the transactions
+ * table render real prices while the anonymize mask is on, because a price is
+ * public market information, not a portfolio figure. The mask hides what YOU
+ * hold, what it cost you and what it is worth — not what the market charges. */
+export function formatPrice(value: number | null | undefined, currency: string | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—"
   const ccy = normalizeCurrency(currency)
   if (!ccy) return new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
   return new Intl.NumberFormat(intlLocale(), { style: "currency", currency: ccy, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)

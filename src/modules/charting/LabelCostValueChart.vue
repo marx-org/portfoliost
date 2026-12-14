@@ -26,6 +26,7 @@ import { useI18n } from "vue-i18n"
 import { formatCurrency } from "@/utils/format"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { axisCurrency, axisTitle, chartTitle, labelCurrency, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 const props = withDefaults(
   defineProps<{
@@ -44,6 +45,10 @@ const { t } = useI18n()
 function label(row: LabelCostValueRow): string {
   return row.label ?? row.key
 }
+
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
 
 const chartOptions = computed(() => withSharedChart({
   // Horizontal paired bars need vertical room per label; 360 clipped the rows
@@ -75,7 +80,7 @@ const chartSeries = computed(() => [
     <template v-if="groups.length">
       <div class="card p-6" :data-testid="`${testid}-chart`">
         <h2 class="sr-only">{{ t("charts.costBasisByLabel") }}</h2>
-        <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
+        <component :is="'apexchart'" :key="anonymize.masked ? 'masked' : 'visible'" :options="chartOptions" :series="chartSeries" />
       </div>
       <CollapsibleSection :title="t('charts.costBasisVsMarket')" :testid="`${testid}-table`">
         <table class="w-full text-sm">

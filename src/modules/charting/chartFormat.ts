@@ -8,6 +8,15 @@
  * Data-label formatters are called with `null` for missing points (e.g. a YoY
  * line with no prior-year comparison), so every helper is null-safe and returns
  * an empty string rather than throwing on `null.toFixed`.
+ *
+ * #272 — the remount rule: `axisCurrency`/`labelCurrency` consult the anonymize
+ * gate when ApexCharts renders, but ApexCharts does NOT re-invoke them when the
+ * mask flips in place — the options reference is unchanged, and its
+ * `updateOptions` path JSON-clones and drops formatter functions. A chart with a
+ * gated axis or data-label formatter must therefore carry the mask state in its
+ * remount key — `:key="anonymize.masked ? 'masked' : 'visible'"` on the
+ * `<apexchart>` element — so the toggle rebuilds the chart with fresh labels.
+ * Tooltips and table cells are exempt: they read the gate at hover/render time.
  */
 
 export { axisTitle, chartTitle, withSharedChart } from "@/utils/chartOptions"

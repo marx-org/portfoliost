@@ -15,6 +15,7 @@ import type { components } from "@/api/types"
 import { formatCurrency } from "@/utils/format"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { axisCurrency, axisTitle, chartTitle, labelCurrency, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 type Point = components["schemas"]["ChartContributionPoint"]
 
@@ -33,6 +34,10 @@ const rows = computed(() => props.points ?? [])
 const currentYear = new Date().getUTCFullYear()
 const hasPartial = computed(() => rows.value.some((p) => p.partial))
 const hasUnknown = computed(() => rows.value.some((p) => p.unknown))
+
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
 
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "bar" as const, height: 340, toolbar: { show: false }, zoom: { enabled: false } },
@@ -72,7 +77,7 @@ const chartSeries = computed(() => [
       </p>
       <div class="card p-6">
         <h2 class="sr-only">{{ t("charts.annualExternalContributions") }}</h2>
-        <apexchart type="bar" :options="chartOptions" :series="chartSeries" :height="340" />
+        <apexchart :key="anonymize.masked ? 'masked' : 'visible'" type="bar" :options="chartOptions" :series="chartSeries" :height="340" />
       </div>
       <CollapsibleSection :title="t('charts.annualExternalContributions')" :testid="`${testid}-table`">
         <table class="w-full text-sm">

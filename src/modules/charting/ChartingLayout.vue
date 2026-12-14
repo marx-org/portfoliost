@@ -14,6 +14,7 @@ import { storeToRefs } from "pinia"
 import { usePortfolioStore } from "@/stores/portfolios"
 import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
 import { useCurrenciesStore } from "@/stores/currencies"
+import { useAnonymizeStore } from "@/stores/anonymize"
 import LabelFilterBar from "@/components/LabelFilterBar.vue"
 import { useChartScope } from "./useChartScope"
 import type { ChartCategory } from "./registry"
@@ -23,6 +24,11 @@ const route = useRoute()
 
 const scope = useChartScope()
 const { selectedAccountIds, selectedLabelIds, allAccounts, allLabels, kind, from, to } = scope
+
+// #272 — every charting page is masked, so the toggle lives in this toolbar
+// too (the owner found none there). Same control, testid and i18n keys as the
+// investments strip.
+const anonymize = useAnonymizeStore()
 
 const portfolios = usePortfolioStore()
 const { portfolios: accountList } = storeToRefs(portfolios)
@@ -231,6 +237,18 @@ function onDateChange(which: "from" | "to", event: Event) {
         />
       </div>
       <button type="button" class="btn-ghost text-xs" @click="scope.reset()">{{ t("charting.reset") }}</button>
+      <!-- #272 — `ml-auto` pins the toggle to the toolbar's right end. -->
+      <button
+        type="button"
+        class="btn-secondary text-xs ml-auto"
+        :class="anonymize.enabled ? 'border-blue-600 bg-accent-soft text-accent-text dark:border-blue-600' : ''"
+        :aria-pressed="anonymize.enabled"
+        :title="t('portfolios.anonymizeHint')"
+        data-testid="anonymize-toggle"
+        @click="anonymize.toggle()"
+      >
+        {{ anonymize.enabled ? t("portfolios.anonymizeOff") : t("portfolios.anonymizeOn") }}
+      </button>
     </div>
 
     <router-view />

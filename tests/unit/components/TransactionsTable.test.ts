@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils"
 import { createPinia, setActivePinia } from "pinia"
 import { describe, expect, it, vi } from "vitest"
 import TransactionsTable from "@/components/TransactionsTable.vue"
+import { useAnonymizeStore } from "@/stores/anonymize"
 import * as portfoliosApi from "@/api/portfolios"
 
 vi.mock("vue-router", () => ({
@@ -63,6 +64,31 @@ async function mountTable() {
   await flushPromises()
   return wrapper
 }
+
+describe("TransactionsTable — #272: prices are market data, amounts stay masked", () => {
+  it("keeps the transaction price real while the amount is masked", async () => {
+    vi.mocked(portfoliosApi.getPortfolioTransactions).mockResolvedValue({
+      items: [tx()], total: 1, page: 1, totalPages: 1,
+    } as never)
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const anonymize = useAnonymizeStore()
+    anonymize.setEnabled(true)
+    anonymize.setInScope(true)
+    const wrapper = mount(TransactionsTable, {
+      props: { mode: "portfolio", portfolioId: "p1" },
+      global: {
+        plugins: [pinia] as never[],
+        components: { RouterLink: { props: ["to"], template: "<a><slot /></a>" } },
+      },
+    })
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain("$100.00") // price — market data: real while masked
+    expect(text).toContain("****") // the amount (total) is masked
+    expect(text).not.toContain("$1,000.00") // …and never renders the real total
+  })
+})
 
 describe("TransactionsTable — §49.5 dividend tax column + notes", () => {
   it("filters transactions by company name or ticker", async () => {

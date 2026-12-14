@@ -13,6 +13,7 @@ import { useI18n } from "vue-i18n"
 import { formatCurrency } from "@/utils/format"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { axisCurrency, axisTitle, chartTitle, labelCurrency, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 type Point = {
   quarter: string
@@ -41,6 +42,10 @@ function pointFor(year: number, q: number): Point | undefined {
 }
 
 const categories = ["Q1", "Q2", "Q3", "Q4"]
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
+
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "bar" as const, height: 340, toolbar: { show: false } },
   title: chartTitle(t("charts.quarterlyReceiptsByYear")),
@@ -74,7 +79,7 @@ const partialLabel = computed(() => {
     <template v-if="rows.length">
       <div class="card p-6" :data-testid="`${testid}-chart`">
         <h2 class="sr-only">{{ t("charts.quarterlyReceiptsByYear") }}</h2>
-        <component :is="'apexchart'" :options="chartOptions" :series="chartSeries" />
+        <component :is="'apexchart'" :key="anonymize.masked ? 'masked' : 'visible'" :options="chartOptions" :series="chartSeries" />
       </div>
       <p v-if="partialLabel" class="text-xs text-muted" :data-testid="`${testid}-partial`">
         {{ partialLabel }} is year-to-date, not a full-quarter forecast.

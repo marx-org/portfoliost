@@ -16,6 +16,7 @@ import type { ChartScopeQuery } from "@/api/charting"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { formatCurrency } from "@/utils/format"
 import { axisCurrency, axisTitle, chartTitle, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 const props = defineProps<{ scope?: ChartScopeQuery }>()
 
@@ -60,6 +61,10 @@ const trendLine = computed(() =>
   trend.value ? points.value.map((_, i) => Math.round((trend.value!.slope * i + trend.value!.intercept) * 1e8) / 1e8) : [],
 )
 
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
+
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "line", height: 340, stacked: false },
   title: chartTitle(t("charts.monthlyIncome")),
@@ -100,7 +105,7 @@ const chartSeries = computed(() => {
     <p v-if="loading" class="text-sm text-muted">{{ t("chartTable.loading") }}</p>
     <p v-else-if="error" class="text-sm text-danger">{{ t("chartTable.loadIncomeError") }}</p>
     <template v-else>
-      <apexchart v-if="points.length" type="line" :options="chartOptions" :series="chartSeries" :height="340" />
+      <apexchart v-if="points.length" :key="anonymize.masked ? 'masked' : 'visible'" type="line" :options="chartOptions" :series="chartSeries" :height="340" />
       <p v-else class="text-sm text-muted">{{ t("charts.noIncomeData") }}</p>
       <CollapsibleSection v-if="points.length" :title="t('charts.monthlyIncome')" testid="monthly-income-chart-table">
         <table class="w-full text-sm">

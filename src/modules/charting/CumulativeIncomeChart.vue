@@ -14,6 +14,7 @@ import type { components } from "@/api/types"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { formatCurrency } from "@/utils/format"
 import { axisCurrency, axisTitle, chartTitle, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 type Point = components["schemas"]["ChartIncomeCumulativePoint"]
 
@@ -28,6 +29,10 @@ const opening = computed(() => {
   const first = rows.value[0]
   return first && typeof first.openingBalance === "number" ? first.openingBalance : 0
 })
+
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
 
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "area", height: 320 },
@@ -58,7 +63,7 @@ const chartSeries = computed(() => [
     <p v-if="opening > 0" class="text-xs text-muted" data-testid="cumulative-opening">
       Lifetime before window: {{ formatCurrency(opening, currency) }}
     </p>
-    <apexchart v-if="rows.length" type="area" :options="chartOptions" :series="chartSeries" :height="320" />
+    <apexchart v-if="rows.length" :key="anonymize.masked ? 'masked' : 'visible'" type="area" :options="chartOptions" :series="chartSeries" :height="320" />
     <p v-else class="text-sm text-muted">{{ t("charts.noIncomeData") }}</p>
     <CollapsibleSection v-if="rows.length" :title="t('charts.cumulativeIncome')" testid="cumulative-income-chart-table">
       <table class="w-full text-sm">

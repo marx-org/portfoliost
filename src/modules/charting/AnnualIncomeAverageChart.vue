@@ -13,6 +13,7 @@ import { useI18n } from "vue-i18n"
 import type { components } from "@/api/types"
 import CollapsibleSection from "@/components/CollapsibleSection.vue"
 import { axisCurrency, axisTitle, chartTitle, labelCurrency, withSharedChart } from "./chartFormat"
+import { useAnonymizeStore } from "@/stores/anonymize"
 
 type Point = components["schemas"]["ChartIncomeAveragePoint"]
 
@@ -28,6 +29,10 @@ const perLabel = computed(() => (props.unit === "day" ? t("charts.perDay") : t("
 const titleText = computed(() => t("charts.annualEquivIncomePer", { per: perLabel.value }))
 const divisor = computed(() => props.unit === "day" ? 365 : 12)
 const hasPartial = computed(() => rows.value.some((p) => p.partial))
+
+// #272 — the mask state rides in the remount key below: axis labels are
+// imperative ApexCharts DOM (chartFormat.ts, "the remount rule").
+const anonymize = useAnonymizeStore()
 
 const chartOptions = computed(() => withSharedChart({
   chart: { type: "bar", height: 300 },
@@ -58,7 +63,7 @@ const chartSeries = computed(() => [
     <p v-if="hasPartial" class="text-xs text-muted" data-testid="annual-average-partial">
       {{ t("chartTable.annualAverageYtd") }}
     </p>
-    <apexchart v-if="rows.length" type="bar" :options="chartOptions" :series="chartSeries" :height="300" />
+    <apexchart v-if="rows.length" :key="anonymize.masked ? 'masked' : 'visible'" type="bar" :options="chartOptions" :series="chartSeries" :height="300" />
     <p v-else class="text-sm text-muted">{{ t("charts.noIncomeData") }}</p>
     <CollapsibleSection v-if="rows.length" :title="t('charts.annualEquivPer', { per: perLabel })" :testid="`annual-income-average-${unit}-table`">
       <table class="w-full text-sm">
