@@ -47,8 +47,10 @@ let router: Router
  *    and not be clamped to zero. Priced 25h ago — stale by age (#277).
  *  - `XTB` — PROD's real edge pair (cash −24,26 with deposits 0): a negative cash
  *    balance that must keep its sign, and a Return % that is 0/0, i.e. not a
- *    number at all. No price at all — stale by absence (#277).
+ *    number at all. No price and no positions — an EMPTY account, which is not
+ *    stale (#281).
  *  - `IBKR` — a row whose `returnPercentage` is ABSENT, which the contract allows.
+ *    Two unpriced positions — stale by count even with a fresh timestamp (#281).
  *
  * The `priceAsOf` values are RELATIVE to now on purpose: a fixture carrying a
  * hardcoded timestamp would age out of the 24h window and silently flip the
@@ -81,7 +83,7 @@ function breakdown() {
     {
       id: "p4", name: "IBKR",
       instrumentsValue: 62000, cashValue: 15818.68, totalValue: 77818.68, capitalBasis: 74300,
-      unpricedPositions: 0, priceAsOf: hoursAgoIso(0.2), priceSource: "quote",
+      unpricedPositions: 2, priceAsOf: hoursAgoIso(0.2), priceSource: "quote",
     },
   ]
 }
@@ -335,10 +337,11 @@ describe("AccountsBalanceView", () => {
   })
 
   /**
-   * #277 — the banner is the page explaining its own staleness instead of
-   * letting yesterday's values read as current. The fixture mixes the two
-   * states: IKE Marek (25h old) and XTB (no price) are stale; Top10 and IBKR
-   * were priced minutes ago.
+   * #277/#281 — the banner is the page explaining its own staleness instead of
+   * letting yesterday's values read as current. The fixture carries every
+   * branch: IKE Marek (25h old) stale by age, IBKR (2 unpriced positions)
+   * stale by count, Top10 fresh, and XTB an EMPTY account — null `priceAsOf`
+   * with no positions, which is not stale (#281).
    */
   it("shows the freshness banner and marks only the stale rows", async () => {
     const w = mountView()
@@ -348,18 +351,17 @@ describe("AccountsBalanceView", () => {
     expect(banner.text()).toContain("2 accounts")
 
     // The indicator sits on the instruments cell — the figure staleness
-    // corrupts — and nowhere else on a fresh row.
+    // corrupts — and nowhere else on a fresh or empty row.
     const mark = (name: string) =>
       rowByName(w, name).findAll('[data-testid="accounts-balance-stale-cell"]')
     expect(mark("IKE Marek")).toHaveLength(1)
-    expect(mark("XTB")).toHaveLength(1)
+    expect(mark("IBKR")).toHaveLength(1)
     expect(mark("Top10")).toHaveLength(0)
-    expect(mark("IBKR")).toHaveLength(0)
-    expect(w.get('[data-testid="accounts-balance-investments"]').findAll('[data-testid="accounts-balance-stale-cell"]')).toHaveLength(0)
+    expect(mark("XTB")).toHaveLength(0)
 
     // The tooltip names the rule that fired, in the active locale.
     expect(mark("IKE Marek")[0]!.attributes("title")).toContain("24 hours")
-    expect(mark("XTB")[0]!.attributes("title")).toContain("No prices")
+    expect(mark("IBKR")[0]!.attributes("title")).toContain("no price")
   })
 
   it("hides the banner when every row is priced fresh", async () => {
@@ -493,10 +495,16 @@ describe("#277 stalePriceState", () => {
     expect(stalePriceState({ unpriced: 0, priceAsOf: hoursAgo(24), fallback: false }, now).stale).toBe(false)
   })
 
-  it("a null priceAsOf is stale — nothing was ever priced", () => {
+  it("a null priceAsOf with no unpriced positions is NOT stale — an empty account has nothing that can go stale (#281)", () => {
     const s = stalePriceState({ unpriced: 0, priceAsOf: null, fallback: false }, now)
-    expect(s.stale).toBe(true)
+    expect(s.stale).toBe(false)
     expect(s.priceAsOf).toBeNull()
+  })
+
+  it("a null priceAsOf WITH unpriced positions is stale — through the count, not the timestamp", () => {
+    const s = stalePriceState({ unpriced: 2, priceAsOf: null, fallback: false }, now)
+    expect(s.stale).toBe(true)
+    expect(s.unpriced).toBe(2)
   })
 
   it("unpriced positions make a row stale even with a fresh price", () => {

@@ -89,12 +89,13 @@ function findPortfolio(id) {
 }
 
 /**
- * #277 — the accounts-balance freshness UI reads a DELIBERATE stale/fresh mix
- * from this response on every run. A fixture with hardcoded timestamps ages out
- * of the 24h window within a day and silently flips the banner tests, so the
- * mix is computed per request: Top10 + IBKR are priced minutes ago (fresh),
- * IKE Marek 25h ago (stale by age), XTB keeps its null priceAsOf (stale by
- * absence — the row holds no positions, so nothing was ever priced).
+ * #277/#281 — the accounts-balance freshness UI needs EVERY branch of its rule
+ * present in every response. A fixture with hardcoded timestamps ages out of
+ * the 24h window within a day and silently flips the banner tests, so the mix
+ * is computed per request: Top10 priced minutes ago (fresh), IKE Marek 25h ago
+ * (stale by age), IBKR minutes ago but with two unpriced positions (stale by
+ * count), XTB null `priceAsOf` with no positions (an EMPTY account — not stale,
+ * #281: there is no price there that could go stale).
  */
 const FRESH_PRICE_AGE_MS = 5 * 60 * 1000
 const STALE_PRICE_AGE_MS = 25 * 60 * 60 * 1000
@@ -105,7 +106,10 @@ function withFreshnessMix(raw) {
     if (r.name === "IKE Marek") {
       return { ...r, priceAsOf: new Date(now - STALE_PRICE_AGE_MS).toISOString() }
     }
-    if (!r.priceAsOf) return r // XTB — null stays null: the stale-by-absence case
+    if (r.name === "IBKR") {
+      return { ...r, unpricedPositions: 2, priceAsOf: new Date(now - FRESH_PRICE_AGE_MS).toISOString() }
+    }
+    if (!r.priceAsOf) return r // XTB — null stays null: the empty-account case (#281)
     return { ...r, priceAsOf: new Date(now - FRESH_PRICE_AGE_MS).toISOString() }
   })
   // The headline reports the OLDEST contributing price (openapi.yaml), so it
