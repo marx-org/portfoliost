@@ -17,6 +17,7 @@ const IDS = {
   done:   "44444444-4444-4444-8444-444444444444",
   failed: "55555555-5555-4555-8555-555555555555",
   bare:   "66666666-6666-4666-8666-666666666666",
+  staleNoDate: "77777777-7777-4777-8777-777777777777",
 }
 
 function fixture(over: Partial<RecalcStatus> = {}): RecalcStatus {
@@ -64,6 +65,15 @@ function withRunner(status: RecalcStatus): RecalcStatus {
         name: "IKE Beata",
         backfill: { status: "failed", startedAt: null, completedAt: "2026-12-16T09:18:02.000Z", errorMessage: "price bars fetch failed" },
         charting: null,
+      },
+      {
+        // markChartingDirty WITHOUT a fromDate — the common mutation-driven
+        // case in PROD (found 2026-12-17): stale with no date, full rebuild
+        // pending. It must not render "stale since —".
+        portfolioId: IDS.staleNoDate,
+        name: "Obligacje PKO SA Beata",
+        backfill: { status: "complete", startedAt: null, completedAt: "2026-12-16T09:20:00.000Z", errorMessage: null },
+        charting: { status: "stale", dirtyFrom: null, version: 5, updatedAt: "2026-12-16T21:39:50.000Z" },
       },
       { portfolioId: IDS.bare, name: "Nowy portfel", backfill: null, charting: null },
       ...status.portfolios,
@@ -142,6 +152,11 @@ describe("RecalcView (pfire-docs #312)", () => {
     expect(wrapper.find(`[data-testid="recalc-charting-${IDS.grace}"]`).text()).toContain("stale since")
     expect(wrapper.find(`[data-testid="recalc-charting-${IDS.done}"]`).text()).toBe("current")
     expect(wrapper.find(`[data-testid="recalc-charting-${IDS.bare}"]`).text()).toBe("—")
+    // Stale WITHOUT a date (the common mutation case): its own label, never
+    // "stale since —".
+    const noDate = wrapper.find(`[data-testid="recalc-charting-${IDS.staleNoDate}"]`).text()
+    expect(noDate).toBe("stale — full rebuild pending")
+    expect(noDate).not.toContain("since")
     wrapper.unmount()
   })
 

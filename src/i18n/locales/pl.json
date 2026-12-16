@@ -1402,6 +1402,7 @@
     "queuePosition": "pozycja w kolejce {position}",
     "gracePending": "wkrótce w kolejce",
     "chartStaleSince": "nieaktualne od {from}",
+    "chartStaleNoDate": "nieaktualne — czeka pełna przebudowa",
     "chartCurrent": "aktualne",
     "noPortfolios": "Brak portfeli",
     "generatedAt": "Wygenerowano {when}",

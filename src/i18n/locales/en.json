@@ -1402,6 +1402,7 @@
     "queuePosition": "queue position {position}",
     "gracePending": "entering the queue shortly",
     "chartStaleSince": "stale since {from}",
+    "chartStaleNoDate": "stale — full rebuild pending",
     "chartCurrent": "current",
     "noPortfolios": "No portfolios",
     "generatedAt": "Generated {when}",

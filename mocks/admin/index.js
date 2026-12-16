@@ -224,7 +224,8 @@ export function register(app) {
           portfolioId: R.ikeM,
           name: "IKE Marek",
           backfill: { status: "complete", startedAt: "2026-12-16T09:14:41.000Z", completedAt: "2026-12-16T09:16:02.000Z", errorMessage: null },
-          charting: { status: "complete", dirtyFrom: null, version: 9, updatedAt: "2026-12-16T09:16:05.000Z" },
+          // Stale WITHOUT a date — markChartingDirty's mutation-driven case.
+          charting: { status: "stale", dirtyFrom: null, version: 9, updatedAt: "2026-12-16T09:16:05.000Z" },
         },
         {
           // The #312 window itself: queued nowhere, active nowhere, and the

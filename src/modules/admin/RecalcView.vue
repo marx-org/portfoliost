@@ -33,7 +33,14 @@ interface RecalcRow {
   gracePending: boolean
   /** When the active pass started (ISO), for the ACTIVE row. */
   activeStartedAt: string | null
-  chartStale: boolean
+  /**
+   * Charting facts state. `staleSince` = stale from a known date; `stale` =
+   * stale with NO date — markChartingDirty without a fromDate means "affected
+   * date unknown, full rebuild pending", and PROD shows it is the common
+   * mutation-driven case (found 2026-12-17 rendering "stale since —");
+   * `current` = published and clean; `none` = never projected.
+   */
+  chartState: "staleSince" | "stale" | "current" | "none"
   chartDirtyFrom: string | null
   lastCompleted: string | null
 }
@@ -62,7 +69,14 @@ const rows = computed<RecalcRow[]>(() => {
       queuePosition: position,
       gracePending: inGrace,
       activeStartedAt: isActive && s.runner.active ? s.runner.active.startedAt : null,
-      chartStale: p.charting !== null && (p.charting.dirtyFrom !== null || p.charting.status === "stale"),
+      chartState:
+        p.charting === null
+          ? "none"
+          : p.charting.dirtyFrom !== null
+            ? "staleSince"
+            : p.charting.status === "stale"
+              ? "stale"
+              : "current",
       chartDirtyFrom: p.charting?.dirtyFrom ?? null,
       lastCompleted: p.backfill?.completedAt ?? null,
     }
@@ -186,10 +200,13 @@ onUnmounted(() => {
               <span v-else>—</span>
             </td>
             <td class="px-4 py-3" :data-testid="`recalc-charting-${row.portfolio.portfolioId}`">
-              <span v-if="row.chartStale" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+              <span v-if="row.chartState === 'staleSince'" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                 {{ t("recalc.chartStaleSince", { from: formatDate(row.chartDirtyFrom) }) }}
               </span>
-              <span v-else-if="row.portfolio.charting" class="text-xs text-muted">{{ t("recalc.chartCurrent") }}</span>
+              <span v-else-if="row.chartState === 'stale'" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                {{ t("recalc.chartStaleNoDate") }}
+              </span>
+              <span v-else-if="row.chartState === 'current'" class="text-xs text-muted">{{ t("recalc.chartCurrent") }}</span>
               <span v-else class="text-muted">—</span>
             </td>
             <td class="px-4 py-3 text-muted">{{ row.lastCompleted ? formatDateTime(row.lastCompleted) : "—" }}</td>
