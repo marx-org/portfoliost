@@ -62,6 +62,57 @@ export function accountsBalanceRows(rows: BreakdownRow[]): AccountsBalanceRow[] 
   })
 }
 
+/**
+ * #277 — the freshness slice of one breakdown row, in the shape
+ * `usePortfolioFreshness()` (stores/portfolios.ts §70.2) joins from the same
+ * `/total-metrics` response the table renders. The table consumes that map
+ * rather than re-reading the raw fields, so there is one derivation of
+ * "what is this row's price state" per page and no second fetch.
+ */
+export interface PriceFreshness {
+  unpriced: number
+  priceAsOf: string | null
+  fallback: boolean
+}
+
+export interface PriceState {
+  stale: boolean
+  unpriced: number
+  /** Parsed `priceAsOf`, or `null` when absent/unparseable. */
+  priceAsOf: Date | null
+  fallback: boolean
+}
+
+/** A price is stale when the portfolio has not been re-priced within a day. */
+const STALE_AFTER_MS = 24 * 60 * 60 * 1000
+
+/**
+ * #277 — the ONE staleness rule for the Accounts balance table: a row is stale
+ * when it has unpriced positions, or no `priceAsOf` at all, or its oldest
+ * contributing price is older than 24h. `priceSource === "fallback"` alone does
+ * NOT make a row stale — a remembered price with a timestamp inside the window
+ * is still within the window; the flag is carried through so the tooltip can
+ * say more, not to flip the state.
+ *
+ * `undefined` freshness (no map entry for the row — the aggregate and the table
+ * read the same breakdown, so this should not happen) counts as stale: an
+ * unverifiable price is shown as unverified rather than trusted.
+ *
+ * `now` is injectable so the 24h boundary is testable without fake timers.
+ */
+export function stalePriceState(freshness: PriceFreshness | undefined, now: number = Date.now()): PriceState {
+  const unpriced = freshness?.unpriced ?? 0
+  const parsed = freshness?.priceAsOf ? new Date(freshness.priceAsOf) : null
+  const ts = parsed ? parsed.getTime() : NaN
+  const stale = unpriced > 0 || !Number.isFinite(ts) || now - ts > STALE_AFTER_MS
+  return {
+    stale,
+    unpriced,
+    priceAsOf: Number.isFinite(ts) && parsed ? parsed : null,
+    fallback: freshness?.fallback ?? false,
+  }
+}
+
 export type AccountsBalanceSortKey =
   | "name"
   | "instrumentsValue"
