@@ -88,6 +88,33 @@ function findPortfolio(id) {
   return withCashPolicy(existing)
 }
 
+/**
+ * #277 — the accounts-balance freshness UI reads a DELIBERATE stale/fresh mix
+ * from this response on every run. A fixture with hardcoded timestamps ages out
+ * of the 24h window within a day and silently flips the banner tests, so the
+ * mix is computed per request: Top10 + IBKR are priced minutes ago (fresh),
+ * IKE Marek 25h ago (stale by age), XTB keeps its null priceAsOf (stale by
+ * absence — the row holds no positions, so nothing was ever priced).
+ */
+const FRESH_PRICE_AGE_MS = 5 * 60 * 1000
+const STALE_PRICE_AGE_MS = 25 * 60 * 60 * 1000
+
+function withFreshnessMix(raw) {
+  const now = Date.now()
+  const portfolioBreakdown = (raw.portfolioBreakdown ?? []).map((r) => {
+    if (r.name === "IKE Marek") {
+      return { ...r, priceAsOf: new Date(now - STALE_PRICE_AGE_MS).toISOString() }
+    }
+    if (!r.priceAsOf) return r // XTB — null stays null: the stale-by-absence case
+    return { ...r, priceAsOf: new Date(now - FRESH_PRICE_AGE_MS).toISOString() }
+  })
+  // The headline reports the OLDEST contributing price (openapi.yaml), so it
+  // follows the stalest priced row instead of a fixture-era timestamp — the
+  // two readouts cannot disagree.
+  const oldest = portfolioBreakdown.map((r) => r.priceAsOf).filter(Boolean).sort().at(0) ?? null
+  return { ...raw, portfolioBreakdown, priceAsOf: oldest }
+}
+
 function withDataFile(id, baseName, emptyName) {
   if (newPortfolioIds.has(id)) return loadRaw(emptyName)
   return findPortfolio(id) ? loadRaw(baseName) : loadRaw(emptyName)
@@ -286,7 +313,7 @@ export function register(app) {
 
   app.get("/api/portfolios/total-metrics", (ctx) => {
     if (!requireAuth(ctx)) return
-    ctx.res.json(loadRaw("portfolios_total_metrics.json"))
+    ctx.res.json(withFreshnessMix(loadRaw("portfolios_total_metrics.json")))
   })
 
   app.get("/api/portfolios/held-stocks", (ctx) => {
