@@ -42,34 +42,46 @@ let router: Router
  * The PROD shape of the ten-account block, in miniature: the four cases the table
  * has to render differently.
  *
- *  - `Top10` — the ordinary row (deposits > 0, positive P/L).
+ *  - `Top10` — the ordinary row (deposits > 0, positive P/L), priced minutes ago.
  *  - `IKE Marek` — a LOSING row, so P/L and Return % must carry a negative sign
- *    and not be clamped to zero.
+ *    and not be clamped to zero. Priced 25h ago — stale by age (#277).
  *  - `XTB` — PROD's real edge pair (cash −24,26 with deposits 0): a negative cash
  *    balance that must keep its sign, and a Return % that is 0/0, i.e. not a
- *    number at all.
+ *    number at all. No price at all — stale by absence (#277).
  *  - `IBKR` — a row whose `returnPercentage` is ABSENT, which the contract allows.
+ *
+ * The `priceAsOf` values are RELATIVE to now on purpose: a fixture carrying a
+ * hardcoded timestamp would age out of the 24h window and silently flip the
+ * #277 banner between runs.
  */
+function hoursAgoIso(hours: number): string {
+  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+}
+
 function breakdown() {
   return [
     {
       id: "p1", name: "Top10",
       instrumentsValue: 100000, cashValue: 9984.34, totalValue: 109984.34, capitalBasis: 98083.4,
       returnPercentage: 12.13,
+      unpricedPositions: 0, priceAsOf: hoursAgoIso(0.1), priceSource: "quote",
     },
     {
       id: "p2", name: "IKE Marek",
       instrumentsValue: 41000, cashValue: 2270.14, totalValue: 43270.14, capitalBasis: 45000,
       returnPercentage: -3.84,
+      unpricedPositions: 0, priceAsOf: hoursAgoIso(25), priceSource: "quote",
     },
     {
       id: "p3", name: "XTB",
       instrumentsValue: 0, cashValue: -24.26, totalValue: -24.26, capitalBasis: 0,
       returnPercentage: 0,
+      unpricedPositions: 0, priceAsOf: null, priceSource: null,
     },
     {
       id: "p4", name: "IBKR",
       instrumentsValue: 62000, cashValue: 15818.68, totalValue: 77818.68, capitalBasis: 74300,
+      unpricedPositions: 0, priceAsOf: hoursAgoIso(0.2), priceSource: "quote",
     },
   ]
 }
@@ -320,6 +332,50 @@ describe("AccountsBalanceView", () => {
     expect(num(rowByName(w, "Top10").get('[data-testid="accounts-balance-total"]'))).toBeCloseTo(98985.91, 2)
     // The same mount, still one component instance.
     expect(w.findAll('[data-testid="accounts-balance-row"]').length).toBe(4)
+  })
+
+  /**
+   * #277 — the banner is the page explaining its own staleness instead of
+   * letting yesterday's values read as current. The fixture mixes the two
+   * states: IKE Marek (25h old) and XTB (no price) are stale; Top10 and IBKR
+   * were priced minutes ago.
+   */
+  it("shows the freshness banner and marks only the stale rows", async () => {
+    const w = mountView()
+    await flushPromises()
+
+    const banner = w.get('[data-testid="accounts-balance-stale-banner"]')
+    expect(banner.text()).toContain("2 accounts")
+
+    // The indicator sits on the instruments cell — the figure staleness
+    // corrupts — and nowhere else on a fresh row.
+    const mark = (name: string) =>
+      rowByName(w, name).findAll('[data-testid="accounts-balance-stale-cell"]')
+    expect(mark("IKE Marek")).toHaveLength(1)
+    expect(mark("XTB")).toHaveLength(1)
+    expect(mark("Top10")).toHaveLength(0)
+    expect(mark("IBKR")).toHaveLength(0)
+    expect(w.get('[data-testid="accounts-balance-investments"]').findAll('[data-testid="accounts-balance-stale-cell"]')).toHaveLength(0)
+
+    // The tooltip names the rule that fired, in the active locale.
+    expect(mark("IKE Marek")[0]!.attributes("title")).toContain("24 hours")
+    expect(mark("XTB")[0]!.attributes("title")).toContain("No prices")
+  })
+
+  it("hides the banner when every row is priced fresh", async () => {
+    const fresh = breakdown().map((r) => ({
+      ...r,
+      unpricedPositions: 0,
+      priceAsOf: hoursAgoIso(0.05),
+      priceSource: "quote",
+    }))
+    mocked.getPortfolioTotalMetrics.mockResolvedValue(metrics({ portfolioBreakdown: fresh }) as never)
+
+    const w = mountView()
+    await flushPromises()
+
+    expect(w.find('[data-testid="accounts-balance-stale-banner"]').exists()).toBe(false)
+    expect(w.findAll('[data-testid="accounts-balance-stale-cell"]')).toHaveLength(0)
   })
 })
 
