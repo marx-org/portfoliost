@@ -425,18 +425,21 @@ async function main() {
     tmRows.some((r) => r.cashValue < 0) && tmRows.some((r) => r.totalInvested === 0),
     JSON.stringify(tmRows.map((r) => [r.name, r.cashValue, r.totalInvested])).slice(0, 220),
   )
-  // #277 — the freshness UI needs a deliberate stale/fresh mix in every
-  // response: at least one row priced within the last hour, and at least one
-  // row that is stale (older than 24h) or unpriced (priceAsOf null). The mix is
-  // computed per request in the handler precisely so it cannot age out of the
-  // window between runs.
+  // #277/#281 — the freshness UI needs every branch of its rule in every
+  // response: a row priced within the hour with no unpriced positions (fresh),
+  // a row older than 24h (stale by age), a row with unpriced positions (stale
+  // by count), and a row with no timestamp and no unpriced positions (empty
+  // account — NOT stale). The mix is computed per request in the handler
+  // precisely so it cannot age out of the window between runs.
   const HOUR = 60 * 60 * 1000
-  const freshRows = tmRows.filter((r) => r.priceAsOf && Date.now() - Date.parse(r.priceAsOf) < HOUR)
-  const staleRows = tmRows.filter((r) => !r.priceAsOf || Date.now() - Date.parse(r.priceAsOf) > 24 * HOUR)
+  const freshRows = tmRows.filter((r) => r.priceAsOf && Date.now() - Date.parse(r.priceAsOf) < HOUR && !(r.unpricedPositions > 0))
+  const agedRows = tmRows.filter((r) => r.priceAsOf && Date.now() - Date.parse(r.priceAsOf) > 24 * HOUR)
+  const unpricedRows = tmRows.filter((r) => (r.unpricedPositions ?? 0) > 0)
+  const emptyRows = tmRows.filter((r) => !r.priceAsOf && !(r.unpricedPositions > 0))
   check(
-    "portfolios.total-metrics carries a stale/fresh priceAsOf mix",
-    freshRows.length >= 1 && staleRows.length >= 1,
-    `fresh=${JSON.stringify(freshRows.map((r) => r.name))} stale=${JSON.stringify(staleRows.map((r) => r.name))}`,
+    "portfolios.total-metrics carries every freshness branch",
+    freshRows.length >= 1 && agedRows.length >= 1 && unpricedRows.length >= 1 && emptyRows.length >= 1,
+    `fresh=${JSON.stringify(freshRows.map((r) => r.name))} aged=${JSON.stringify(agedRows.map((r) => r.name))} unpriced=${JSON.stringify(unpricedRows.map((r) => r.name))} empty=${JSON.stringify(emptyRows.map((r) => r.name))}`,
   )
   // The headline reports the OLDEST contributing price, so it equals the stalest
   // priced breakdown row (ISO-8601 UTC strings sort chronologically).

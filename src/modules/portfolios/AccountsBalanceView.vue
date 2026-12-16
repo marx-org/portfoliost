@@ -87,12 +87,19 @@ export interface PriceState {
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000
 
 /**
- * #277 — the ONE staleness rule for the Accounts balance table: a row is stale
- * when it has unpriced positions, or no `priceAsOf` at all, or its oldest
- * contributing price is older than 24h. `priceSource === "fallback"` alone does
- * NOT make a row stale — a remembered price with a timestamp inside the window
- * is still within the window; the flag is carried through so the tooltip can
- * say more, not to flip the state.
+ * #277/#281 — the ONE staleness rule for the Accounts balance table: a row is
+ * stale when it has unpriced positions, or its oldest contributing price is
+ * older than 24h (or present but unparseable). `priceSource === "fallback"`
+ * alone does NOT make a row stale — a remembered price with a timestamp inside
+ * the window is still within the window; the flag is carried through so the
+ * tooltip can say more, not to flip the state.
+ *
+ * A NULL `priceAsOf` with no unpriced positions is NOT stale (#281): that
+ * combination means the portfolio holds no open positions at all — nothing was
+ * ever priced because there is nothing to price, and no drain can ever make it
+ * "fresh". PROD proved the old rule stuck the banner on two empty accounts
+ * (XTB, Crypto) permanently. Positions that exist but cannot be priced arrive
+ * as `unpricedPositions > 0`, which stays stale through the count.
  *
  * `undefined` freshness (no map entry for the row — the aggregate and the table
  * read the same breakdown, so this should not happen) counts as stale: an
@@ -101,15 +108,23 @@ const STALE_AFTER_MS = 24 * 60 * 60 * 1000
  * `now` is injectable so the 24h boundary is testable without fake timers.
  */
 export function stalePriceState(freshness: PriceFreshness | undefined, now: number = Date.now()): PriceState {
-  const unpriced = freshness?.unpriced ?? 0
-  const parsed = freshness?.priceAsOf ? new Date(freshness.priceAsOf) : null
-  const ts = parsed ? parsed.getTime() : NaN
-  const stale = unpriced > 0 || !Number.isFinite(ts) || now - ts > STALE_AFTER_MS
+  if (freshness === undefined) {
+    return { stale: true, unpriced: 0, priceAsOf: null, fallback: false }
+  }
+  const { unpriced, fallback } = freshness
+  const raw = freshness.priceAsOf ?? null
+  if (raw === null) {
+    // Empty account: stale only through the unpriced count, never the missing
+    // timestamp — there is no price here that could go stale (#281).
+    return { stale: unpriced > 0, unpriced, priceAsOf: null, fallback }
+  }
+  const parsed = new Date(raw)
+  const ts = parsed.getTime()
   return {
-    stale,
+    stale: unpriced > 0 || !Number.isFinite(ts) || now - ts > STALE_AFTER_MS,
     unpriced,
-    priceAsOf: Number.isFinite(ts) && parsed ? parsed : null,
-    fallback: freshness?.fallback ?? false,
+    priceAsOf: Number.isFinite(ts) ? parsed : null,
+    fallback,
   }
 }
 
