@@ -8,6 +8,7 @@ import AccountsBalanceView, {
   accountsBalanceRows,
   accountsBalanceTotals,
   sortAccountsBalanceRows,
+  stalePriceState,
   type AccountsBalanceRow,
 } from "@/modules/portfolios/AccountsBalanceView.vue"
 import * as portfoliosApi from "@/api/portfolios"
@@ -409,5 +410,61 @@ describe("§84 shared math", () => {
     const totals = accountsBalanceTotals([] as AccountsBalanceRow[])
     expect(totals.totalValue).toBe(0)
     expect(totals.returnPercentage).toBeNull()
+  })
+})
+
+/**
+ * #277 — the ONE staleness rule behind the banner and the per-row indicator,
+ * exercised without mounting: the rule is pure arithmetic over the freshness
+ * slice `usePortfolioFreshness()` joins from the breakdown.
+ */
+describe("#277 stalePriceState", () => {
+  const now = Date.parse("2026-12-16T12:00:00Z")
+  const hoursAgo = (h: number) => new Date(now - h * 60 * 60 * 1000).toISOString()
+
+  it("a fresh row is not stale", () => {
+    const s = stalePriceState({ unpriced: 0, priceAsOf: hoursAgo(0.5), fallback: false }, now)
+    expect(s.stale).toBe(false)
+    expect(s.unpriced).toBe(0)
+    expect(s.fallback).toBe(false)
+    expect(s.priceAsOf).toBeInstanceOf(Date)
+  })
+
+  it("treats 23h as fresh and 25h as stale — the window is 24h, 'older than'", () => {
+    expect(stalePriceState({ unpriced: 0, priceAsOf: hoursAgo(23), fallback: false }, now).stale).toBe(false)
+    expect(stalePriceState({ unpriced: 0, priceAsOf: hoursAgo(25), fallback: false }, now).stale).toBe(true)
+    // Exactly at the window is still inside it: the rule is "older than 24h".
+    expect(stalePriceState({ unpriced: 0, priceAsOf: hoursAgo(24), fallback: false }, now).stale).toBe(false)
+  })
+
+  it("a null priceAsOf is stale — nothing was ever priced", () => {
+    const s = stalePriceState({ unpriced: 0, priceAsOf: null, fallback: false }, now)
+    expect(s.stale).toBe(true)
+    expect(s.priceAsOf).toBeNull()
+  })
+
+  it("unpriced positions make a row stale even with a fresh price", () => {
+    const s = stalePriceState({ unpriced: 2, priceAsOf: hoursAgo(0.1), fallback: false }, now)
+    expect(s.stale).toBe(true)
+    expect(s.unpriced).toBe(2)
+  })
+
+  it("a fallback price alone does not flip a row stale, but is carried through", () => {
+    const s = stalePriceState({ unpriced: 0, priceAsOf: hoursAgo(1), fallback: true }, now)
+    expect(s.stale).toBe(false)
+    expect(s.fallback).toBe(true)
+  })
+
+  it("an unparseable priceAsOf is stale — an unverifiable price is not a trusted one", () => {
+    const s = stalePriceState({ unpriced: 0, priceAsOf: "not-a-date", fallback: false }, now)
+    expect(s.stale).toBe(true)
+    expect(s.priceAsOf).toBeNull()
+  })
+
+  it("missing freshness (no map entry for the row) counts as stale", () => {
+    const s = stalePriceState(undefined, now)
+    expect(s.stale).toBe(true)
+    expect(s.unpriced).toBe(0)
+    expect(s.fallback).toBe(false)
   })
 })
