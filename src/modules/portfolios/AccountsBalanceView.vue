@@ -176,11 +176,11 @@ import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { storeToRefs } from "pinia"
 import { useRouter } from "vue-router"
-import { usePortfolioStore } from "@/stores/portfolios"
+import { usePortfolioStore, usePortfolioFreshness } from "@/stores/portfolios"
 import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
 import { useDisplayConversion } from "@/composables/useDisplayConversion"
 import { useCurrenciesStore } from "@/stores/currencies"
-import { formatCurrency, formatPercent, formatSignedCurrency } from "@/utils/format"
+import { formatCurrency, formatDateTime, formatPercent, formatSignedCurrency } from "@/utils/format"
 import InvestmentsTabs from "@/modules/portfolios/InvestmentsTabs.vue"
 
 const { t } = useI18n()
@@ -247,6 +247,26 @@ const rows = computed<AccountsBalanceRow[]>(() =>
   ),
 )
 const totals = computed(() => accountsBalanceTotals(rows.value))
+
+// ── Freshness (#277) ────────────────────────────────────────────────────────
+// The same `/total-metrics` breakdown the rows come from, joined per portfolio
+// by usePortfolioFreshness (§70.2) — no second fetch, no second threshold.
+// `stalePriceState` is the one rule the banner and the per-row indicator read.
+const freshnessById = usePortfolioFreshness()
+
+function priceStateFor(row: AccountsBalanceRow): PriceState {
+  return stalePriceState(freshnessById.value.get(row.id))
+}
+
+const staleCount = computed(() => rows.value.filter((r) => priceStateFor(r).stale).length)
+
+/** The tooltip on the per-row indicator: the first reason that applies. */
+function staleTitle(row: AccountsBalanceRow): string {
+  const s = priceStateFor(row)
+  if (s.unpriced > 0) return t("portfolios.staleReasonUnpriced", s.unpriced)
+  if (!s.priceAsOf) return t("portfolios.staleReasonNone")
+  return t("portfolios.staleReasonAge", { date: formatDateTime(s.priceAsOf) })
+}
 
 // "—" while the rate resolves, never 0 — a converted-by-guess amount is worse
 // than no amount (§66.3 rule 1).
@@ -325,6 +345,19 @@ onMounted(async () => {
 
     <InvestmentsTabs />
 
+    <!-- #277 — stated, not hidden: right after an import the row prices are
+         yesterday's until each portfolio's serialized re-pricing pass catches
+         up, so the page says so instead of letting a stale total read as
+         current. Shown only when at least one row is stale (the rule lives in
+         stalePriceState, above). -->
+    <p
+      v-if="staleCount > 0"
+      class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"
+      data-testid="accounts-balance-stale-banner"
+    >
+      {{ t("portfolios.staleBanner", staleCount) }}
+    </p>
+
     <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-danger dark:bg-red-500/10 dark:text-red-400">{{ error }}</p>
     <p v-if="loading" class="text-sm text-muted">{{ t("portfolios.loadingAccounts") }}</p>
 
@@ -375,7 +408,20 @@ onMounted(async () => {
                 {{ row.name }}
               </router-link>
             </td>
-            <td class="px-3 py-3.5 sm:px-5 sm:py-2.5 text-right tabular-nums" data-testid="accounts-balance-investments">{{ money(row.instrumentsValue) }}</td>
+            <td class="px-3 py-3.5 sm:px-5 sm:py-2.5 text-right tabular-nums" data-testid="accounts-balance-investments">
+              {{ money(row.instrumentsValue) }}
+              <!-- #277 — the mark sits on the instruments cell because that is
+                   the figure staleness corrupts (unpriced positions are excluded
+                   from it); the tooltip names the rule that fired. -->
+              <span
+                v-if="priceStateFor(row).stale"
+                class="ml-1 cursor-help align-middle text-amber-600 dark:text-amber-400"
+                role="img"
+                :title="staleTitle(row)"
+                :aria-label="t('portfolios.staleCellAria')"
+                data-testid="accounts-balance-stale-cell"
+              >⚠</span>
+            </td>
             <!-- §84 — a negative cash balance keeps its sign. It is a margin
                  balance, not a clamped zero (openapi.yaml:1201). -->
             <td class="px-3 py-3.5 sm:px-5 sm:py-2.5 text-right tabular-nums" data-testid="accounts-balance-cash">{{ money(row.cashValue) }}</td>
