@@ -12,6 +12,7 @@ const tabs = computed(() => [
   { name: "admin-currencies",  label: t("admin.tabCurrencies") },
   { name: "admin-users",       label: t("admin.tabUsers") },
   { name: "admin-jobs",        label: t("admin.tabJobs") },
+  { name: "admin-recalc",      label: t("admin.tabRecalc") },
   { name: "admin-market-data", label: t("admin.tabMarketData") },
   { name: "admin-bond-catalogue", label: t("admin.tabBondCatalogue") },
   { name: "admin-listing-overrides", label: t("admin.tabListingOverrides") },

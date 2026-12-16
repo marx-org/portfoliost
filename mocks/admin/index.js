@@ -180,4 +180,79 @@ export function register(app) {
     if (!requireAuth(ctx)) return
     ctx.res.json({ services: TOPOLOGY_TRAFFIC, cachestProviders: CACHEST_PROVIDERS, fetchedAt: nowIso() })
   })
+
+  // GET /api/admin/recalc/status — recalculation queue fixture (pfire-docs #312).
+  // Exercises every branch the Admin → Recalculation tab renders: an ACTIVE
+  // pass, two queued positions, the mutation-coalescing grace window (the one
+  // state the persisted status cannot show — it still reads `complete`), a
+  // failed pass with its error message, and a portfolio with no persisted rows
+  // yet. Deterministic ids/timestamps so e2e assertions are stable.
+  app.get("/api/admin/recalc/status", (ctx) => {
+    if (!requireAuth(ctx)) return
+    const R = {
+      top10:  "00000000-0000-4000-8000-000000000a10",
+      ibkr:   "00000000-0000-4000-8000-000000000a11",
+      ikeM:   "00000000-0000-4000-8000-000000000a12",
+      xtb:    "00000000-0000-4000-8000-000000000a13",
+      ikeB:   "00000000-0000-4000-8000-000000000a14",
+      tmp:    "00000000-0000-4000-8000-000000000a15",
+    }
+    ctx.res.json({
+      generatedAt: nowIso(),
+      runner: {
+        active: { portfolioId: R.top10, startedAt: "2026-12-16T21:40:12.000Z" },
+        queued: [
+          { portfolioId: R.ibkr, enqueuedAt: "2026-12-16T21:39:58.000Z" },
+          { portfolioId: R.ikeM, enqueuedAt: "2026-12-16T21:39:58.000Z" },
+        ],
+        gracePending: [R.xtb],
+      },
+      portfolios: [
+        {
+          portfolioId: R.top10,
+          name: "Top10",
+          backfill: { status: "pending", startedAt: "2026-12-16T21:40:12.000Z", completedAt: null, errorMessage: null },
+          charting: { status: "stale", dirtyFrom: "2026-12-16", version: 12, updatedAt: "2026-12-16T21:39:55.000Z" },
+        },
+        {
+          portfolioId: R.ibkr,
+          name: "IBKR",
+          backfill: { status: "complete", startedAt: "2026-12-16T09:12:03.000Z", completedAt: "2026-12-16T09:14:41.000Z", errorMessage: null },
+          charting: { status: "complete", dirtyFrom: null, version: 11, updatedAt: "2026-12-16T09:14:44.000Z" },
+        },
+        {
+          portfolioId: R.ikeM,
+          name: "IKE Marek",
+          backfill: { status: "complete", startedAt: "2026-12-16T09:14:41.000Z", completedAt: "2026-12-16T09:16:02.000Z", errorMessage: null },
+          charting: { status: "complete", dirtyFrom: null, version: 9, updatedAt: "2026-12-16T09:16:05.000Z" },
+        },
+        {
+          // The #312 window itself: queued nowhere, active nowhere, and the
+          // persisted row still reads complete until the pass starts.
+          portfolioId: R.xtb,
+          name: "XTB",
+          backfill: { status: "complete", startedAt: "2026-12-16T09:16:02.000Z", completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
+          charting: { status: "stale", dirtyFrom: "2026-01-15", version: 8, updatedAt: "2026-12-16T21:39:50.000Z" },
+        },
+        {
+          portfolioId: R.ikeB,
+          name: "IKE Beata",
+          backfill: {
+            status: "failed",
+            startedAt: "2026-12-16T09:17:19.000Z",
+            completedAt: "2026-12-16T09:18:02.000Z",
+            errorMessage: "instruments: price bars fetch failed after 3 retries",
+          },
+          charting: { status: "stale", dirtyFrom: "2026-12-15", version: 7, updatedAt: "2026-12-16T09:18:02.000Z" },
+        },
+        {
+          // No persisted rows yet — the tab must say "No data", not invent a state.
+          portfolioId: R.tmp,
+          name: "MOCK_TMP_PORTFOLIO",
+          backfill: null,
+          charting: null,
+        },
+      ],
+    })
+  })
 }
