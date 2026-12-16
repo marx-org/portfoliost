@@ -1309,6 +1309,32 @@ async function main() {
   // ── §294 dividend research (virtual data) ───────────────────
   await runDividendResearchChecksAuthed({ request, check, isObj, token })
 
+  // ── pfire-docs #312 — admin recalc-status fixture ───────────
+  const recalcStatus = await request("/admin/recalc/status", { token })
+  check(
+    "admin.recalc-status shape",
+    recalcStatus.status === 200 && isObj(recalcStatus.json) && hasKeys(recalcStatus.json, ["generatedAt", "runner", "portfolios"]),
+    `got ${recalcStatus.status}`,
+  )
+  const recalcStatusRunner = recalcStatus.json?.runner
+  check(
+    "admin.recalc-status runner shape",
+    isObj(recalcStatusRunner) && hasKeys(recalcStatusRunner, ["active", "queued", "gracePending"]) && Array.isArray(recalcStatusRunner.queued),
+    "",
+  )
+  // The fixture exists to exercise every branch the tab renders — if it drifts
+  // to an all-complete state the e2e/visual coverage silently dies with it.
+  const recalcStatusRows = Array.isArray(recalcStatus.json?.portfolios) ? recalcStatus.json.portfolios : []
+  check(
+    "admin.recalc-status fixture exercises the state branches",
+    recalcStatusRunner?.active !== null &&
+      recalcStatusRunner?.queued?.length >= 1 &&
+      recalcStatusRunner?.gracePending?.length >= 1 &&
+      recalcStatusRows.some((p) => p.backfill === null) &&
+      recalcStatusRows.some((p) => p.backfill?.status === "failed"),
+    "",
+  )
+
   // ── 404 + errors ────────────────────────────────────────────
   const nope = await request("/does/not/exist", { token })
   check("unknown route → 404", nope.status === 404, `got ${nope.status}`)

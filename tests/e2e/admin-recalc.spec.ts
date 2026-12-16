@@ -1,0 +1,118 @@
+import { expect, test, type Page } from "@playwright/test"
+import { login } from "./helpers/login"
+
+// pfire-docs #312 — Admin → Recalculation.
+//
+// The fixture is INTERCEPTED (§36's page.route pattern) so the spec is
+// deterministic on both e2e modes: the mock-only stack serves the same
+// fixture from mocks/admin/index.js, but the full compose stack proxies to
+// the real wallets, whose runner state depends on whatever happens to be
+// running. The real admin→wallets path is covered by the portfoliost-admin
+// proxy tests and the wallets route tests; this spec covers the SPA wiring:
+// router entry, admin nav tab, and the derived-state table.
+
+const R = {
+  top10: "00000000-0000-4000-8000-000000000a10",
+  ibkr: "00000000-0000-4000-8000-000000000a11",
+  ikeM: "00000000-0000-4000-8000-000000000a12",
+  xtb: "00000000-0000-4000-8000-000000000a13",
+  ikeB: "00000000-0000-4000-8000-000000000a14",
+  tmp: "00000000-0000-4000-8000-000000000a15",
+}
+
+const FIXTURE = {
+  generatedAt: "2026-12-16T21:40:20.000Z",
+  runner: {
+    active: { portfolioId: R.top10, startedAt: "2026-12-16T21:40:12.000Z" },
+    queued: [
+      { portfolioId: R.ibkr, enqueuedAt: "2026-12-16T21:39:58.000Z" },
+      { portfolioId: R.ikeM, enqueuedAt: "2026-12-16T21:39:58.000Z" },
+    ],
+    gracePending: [R.xtb],
+  },
+  portfolios: [
+    {
+      portfolioId: R.top10,
+      name: "Top10",
+      backfill: { status: "pending", startedAt: "2026-12-16T21:40:12.000Z", completedAt: null, errorMessage: null },
+      charting: { status: "stale", dirtyFrom: "2026-12-16", version: 12, updatedAt: "2026-12-16T21:39:55.000Z" },
+    },
+    {
+      portfolioId: R.ibkr,
+      name: "IBKR",
+      backfill: { status: "complete", startedAt: "2026-12-16T09:12:03.000Z", completedAt: "2026-12-16T09:14:41.000Z", errorMessage: null },
+      charting: { status: "complete", dirtyFrom: null, version: 11, updatedAt: "2026-12-16T09:14:44.000Z" },
+    },
+    {
+      portfolioId: R.ikeM,
+      name: "IKE Marek",
+      backfill: { status: "complete", startedAt: "2026-12-16T09:14:41.000Z", completedAt: "2026-12-16T09:16:02.000Z", errorMessage: null },
+      charting: { status: "complete", dirtyFrom: null, version: 9, updatedAt: "2026-12-16T09:16:05.000Z" },
+    },
+    {
+      // The #312 window: queued nowhere, active nowhere, persisted row still
+      // `complete` — gracePending is the only truth.
+      portfolioId: R.xtb,
+      name: "XTB",
+      backfill: { status: "complete", startedAt: "2026-12-16T09:16:02.000Z", completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
+      charting: { status: "stale", dirtyFrom: "2026-01-15", version: 8, updatedAt: "2026-12-16T21:39:50.000Z" },
+    },
+    {
+      portfolioId: R.ikeB,
+      name: "IKE Beata",
+      backfill: {
+        status: "failed",
+        startedAt: "2026-12-16T09:17:19.000Z",
+        completedAt: "2026-12-16T09:18:02.000Z",
+        errorMessage: "instruments: price bars fetch failed after 3 retries",
+      },
+      charting: { status: "stale", dirtyFrom: "2026-12-15", version: 7, updatedAt: "2026-12-16T09:18:02.000Z" },
+    },
+    {
+      portfolioId: R.tmp,
+      name: "MOCK_TMP_PORTFOLIO",
+      backfill: null,
+      charting: null,
+    },
+  ],
+}
+
+async function stubRecalcStatus(page: Page): Promise<void> {
+  await page.route("**/api/admin/recalc/status", async (route) => {
+    await route.fulfill({ json: FIXTURE })
+  })
+}
+
+test("the Recalculation tab renders the derived queue table", async ({ page }) => {
+  await stubRecalcStatus(page)
+  await login(page)
+  await page.goto("/en/admin/recalc")
+
+  await expect(page).toHaveURL(/\/en\/admin\/recalc/)
+  await expect(page.getByRole("heading", { name: "Recalculation" })).toBeVisible()
+
+  // Runner truth wins over the persisted status…
+  await expect(page.getByTestId(`recalc-state-${R.top10}`)).toContainText("ACTIVE")
+  await expect(page.getByTestId(`recalc-queue-${R.ibkr}`)).toContainText("queue position 1")
+  await expect(page.getByTestId(`recalc-queue-${R.ikeM}`)).toContainText("queue position 2")
+  // …including the grace window, where the persisted row still says complete.
+  await expect(page.getByTestId(`recalc-state-${R.xtb}`)).toContainText("Queued")
+  await expect(page.getByTestId(`recalc-queue-${R.xtb}`)).toContainText("entering the queue shortly")
+  // Fallback states and the no-data branch.
+  await expect(page.getByTestId(`recalc-state-${R.ikeB}`)).toContainText("Failed")
+  await expect(page.getByTestId(`recalc-row-${R.ikeB}`)).toContainText("price bars fetch failed")
+  await expect(page.getByTestId(`recalc-state-${R.tmp}`)).toContainText("No data")
+  // Charting stale flag from dirtyFrom.
+  await expect(page.getByTestId(`recalc-charting-${R.top10}`)).toContainText("stale since")
+})
+
+test("the Recalculation tab is reachable from the admin nav", async ({ page }) => {
+  await stubRecalcStatus(page)
+  await login(page)
+  await page.goto("/en/admin/system")
+
+  await page.getByRole("link", { name: "Recalculation" }).click()
+
+  await expect(page).toHaveURL(/\/en\/admin\/recalc/)
+  await expect(page.getByTestId("recalc-table")).toBeVisible()
+})
