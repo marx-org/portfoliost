@@ -125,6 +125,77 @@ test("the accounts balance tab is the landing page, and its rows add up", async 
   await expect(page).toHaveURL(new RegExp(`/en/portfolios/${top10!.id}/holdings`))
 })
 
+/**
+ * #277 — the freshness banner. Two directions, both environment-agnostic:
+ * against the SEEDED stack the banner is visible (the compose seed leaves the
+ * Top10 row unpriced — `priceAsOf` null — and the mock-only seed carries a
+ * deliberate stale/fresh mix; both are stale by the rule), and against a
+ * rewritten payload the banner and the per-row marks follow it exactly. The
+ * mock handler computes its stale/fresh mix per request (mocks/portfolios), so
+ * the mix cannot age out of the 24h window between runs.
+ */
+test("the freshness banner appears for stale rows and follows the payload", async ({ page }) => {
+  await login(page)
+  await page.goto("/en/investments/accounts-balance")
+  await expect(page.getByTestId("accounts-balance")).toBeVisible({ timeout: 30_000 })
+
+  // Against the seed: stale rows exist, so the banner shows and at least one
+  // row carries the mark. The banner's count IS the number of marked rows —
+  // an invariant that holds whatever the environment seeds.
+  const banner = page.getByTestId("accounts-balance-stale-banner")
+  await expect(banner).toBeVisible()
+  const marks = page.getByTestId("accounts-balance-stale-cell")
+  await expect(marks.first()).toBeVisible()
+  const count = Number((await banner.innerText()).match(/^(\d+)/)?.[1])
+  expect(count).toBeGreaterThan(0)
+  await expect(marks).toHaveCount(count)
+
+  // Deterministic payload: exactly one stale row (25h old) among however many
+  // rows the environment seeds — the banner counts it, only its row is marked,
+  // and the tooltip names the rule that fired.
+  await page.route("**/api/portfolios/total-metrics*", async (route) => {
+    const res = await route.fetch()
+    const body = (await res.json()) as { portfolioBreakdown?: Array<Record<string, unknown>> }
+    const now = new Date().toISOString()
+    const staleAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString()
+    body.portfolioBreakdown = (body.portfolioBreakdown ?? []).map((r, i) => ({
+      ...r,
+      unpricedPositions: 0,
+      priceAsOf: i === 0 ? staleAt : now,
+      priceSource: "quote",
+    }))
+    await route.fulfill({ response: res, body: JSON.stringify(body) })
+  })
+  await page.goto("/en/investments/accounts-balance")
+  await expect(page.getByTestId("accounts-balance")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("accounts-balance-stale-banner")).toContainText("1 account")
+  await expect(page.getByTestId("accounts-balance-stale-cell")).toHaveCount(1)
+  await expect(page.getByTestId("accounts-balance-stale-cell")).toHaveAttribute("title", /24 hours/)
+})
+
+test("the freshness banner hides when every row is priced fresh", async ({ page }) => {
+  // The same response, rewritten to an all-fresh state — the "drain finished"
+  // case: the banner is driven by the payload, not by the fixture.
+  await page.route("**/api/portfolios/total-metrics*", async (route) => {
+    const res = await route.fetch()
+    const body = (await res.json()) as { portfolioBreakdown?: Array<Record<string, unknown>> }
+    const now = new Date().toISOString()
+    body.portfolioBreakdown = (body.portfolioBreakdown ?? []).map((r) => ({
+      ...r,
+      unpricedPositions: 0,
+      priceAsOf: now,
+      priceSource: "quote",
+    }))
+    await route.fulfill({ response: res, body: JSON.stringify(body) })
+  })
+
+  await login(page)
+  await page.goto("/en/investments/accounts-balance")
+  await expect(page.getByTestId("accounts-balance")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId("accounts-balance-stale-banner")).toHaveCount(0)
+  await expect(page.getByTestId("accounts-balance-stale-cell")).toHaveCount(0)
+})
+
 test("the consolidated holdings tab keeps portfolio context", async ({ page }) => {
   await login(page)
   await page.goto("/en/investments/holdings")

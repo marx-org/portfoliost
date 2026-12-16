@@ -425,6 +425,27 @@ async function main() {
     tmRows.some((r) => r.cashValue < 0) && tmRows.some((r) => r.totalInvested === 0),
     JSON.stringify(tmRows.map((r) => [r.name, r.cashValue, r.totalInvested])).slice(0, 220),
   )
+  // #277 — the freshness UI needs a deliberate stale/fresh mix in every
+  // response: at least one row priced within the last hour, and at least one
+  // row that is stale (older than 24h) or unpriced (priceAsOf null). The mix is
+  // computed per request in the handler precisely so it cannot age out of the
+  // window between runs.
+  const HOUR = 60 * 60 * 1000
+  const freshRows = tmRows.filter((r) => r.priceAsOf && Date.now() - Date.parse(r.priceAsOf) < HOUR)
+  const staleRows = tmRows.filter((r) => !r.priceAsOf || Date.now() - Date.parse(r.priceAsOf) > 24 * HOUR)
+  check(
+    "portfolios.total-metrics carries a stale/fresh priceAsOf mix",
+    freshRows.length >= 1 && staleRows.length >= 1,
+    `fresh=${JSON.stringify(freshRows.map((r) => r.name))} stale=${JSON.stringify(staleRows.map((r) => r.name))}`,
+  )
+  // The headline reports the OLDEST contributing price, so it equals the stalest
+  // priced breakdown row (ISO-8601 UTC strings sort chronologically).
+  const oldestRow = tmRows.map((r) => r.priceAsOf).filter(Boolean).sort()[0]
+  check(
+    "portfolios.total-metrics headline priceAsOf == oldest breakdown price",
+    tm.json?.priceAsOf === oldestRow,
+    `headline=${tm.json?.priceAsOf} oldest=${oldestRow}`,
+  )
   const detail2 = await request(`/portfolios/${pid}`, { token })
   check("portfolios.detail", detail2.status === 200 && detail2.json.id === pid, `got ${detail2.status}`)
   const merged1Y = await request("/portfolios/merged?timeframe=1Y", { token })
