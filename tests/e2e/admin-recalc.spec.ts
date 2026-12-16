@@ -47,7 +47,8 @@ const FIXTURE = {
       portfolioId: R.ikeM,
       name: "IKE Marek",
       backfill: { status: "complete", startedAt: "2026-12-16T09:14:41.000Z", completedAt: "2026-12-16T09:16:02.000Z", errorMessage: null },
-      charting: { status: "complete", dirtyFrom: null, version: 9, updatedAt: "2026-12-16T09:16:05.000Z" },
+      // Stale WITHOUT a date — markChartingDirty's mutation-driven case.
+      charting: { status: "stale", dirtyFrom: null, version: 9, updatedAt: "2026-12-16T09:16:05.000Z" },
     },
     {
       // The #312 window: queued nowhere, active nowhere, persisted row still
@@ -102,8 +103,10 @@ test("the Recalculation tab renders the derived queue table", async ({ page }) =
   await expect(page.getByTestId(`recalc-state-${R.ikeB}`)).toContainText("Failed")
   await expect(page.getByTestId(`recalc-row-${R.ikeB}`)).toContainText("price bars fetch failed")
   await expect(page.getByTestId(`recalc-state-${R.tmp}`)).toContainText("No data")
-  // Charting stale flag from dirtyFrom.
+  // Charting stale flag from dirtyFrom — and the no-date branch (the common
+  // mutation-driven case in prod, found 2026-12-17).
   await expect(page.getByTestId(`recalc-charting-${R.top10}`)).toContainText("stale since")
+  await expect(page.getByTestId(`recalc-charting-${R.ikeM}`)).toContainText("full rebuild pending")
 })
 
 test("the Recalculation tab is reachable from the admin nav", async ({ page }) => {
