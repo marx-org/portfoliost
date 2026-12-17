@@ -1412,6 +1412,8 @@
     "recomputeHint": "Wymuś pełne przeliczenie: usuwa i odbudowuje historię wartości portfela",
     "recomputeConfirm": "Wymusić PEŁNE przeliczenie portfela {name}? Spowoduje to usunięcie i odbudowę jego historii wartości.",
     "recomputeQueued": "W kolejce…",
+    "revalue": "Odśwież wartości",
+    "revalueHint": "Przyrostowe przeliczenie ze świeżymi notowaniami — zachowuje historię, nic nie usuwa",
     "recomputeError": "Nie udało się uruchomić przeliczenia"
   },
   "currencyRates": {

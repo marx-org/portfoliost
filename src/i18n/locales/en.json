@@ -1412,6 +1412,8 @@
     "recomputeHint": "Force a full recalculation: deletes and rebuilds the portfolio's value history",
     "recomputeConfirm": "Force a FULL recalculation of {name}? This deletes and rebuilds its value history.",
     "recomputeQueued": "Queued…",
+    "revalue": "Refresh values",
+    "revalueHint": "Incremental re-value with fresh quotes — keeps history, never deletes",
     "recomputeError": "Failed to start the recalculation"
   },
   "currencyRates": {
