@@ -80,10 +80,12 @@ const FIXTURE = {
     {
       // pfire-docs #314 — a CONSOLIDATED (virtual) portfolio queued by a member
       // mutation, draining alongside the real portfolios it is built on.
+      // #317 — derivedFrom: the real portfolios its chart is read from.
       portfolioId: R.virt,
       name: "V: Core",
       backfill: { status: "complete", startedAt: "2026-12-16T09:16:02.000Z", completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
       charting: null,
+      derivedFrom: { members: 3, staleMembers: 1 },
     },
   ],
 }
@@ -110,10 +112,16 @@ test("the Recalculation tab renders the derived queue table", async ({ page }) =
   await expect(page.getByTestId(`recalc-state-${R.xtb}`)).toContainText("Queued")
   await expect(page.getByTestId(`recalc-queue-${R.xtb}`)).toContainText("entering the queue shortly")
   // pfire-docs #314 — the consolidated (virtual) row queues behind its member
-  // mutation like any portfolio, and owns no chart facts ("—" column).
+  // mutation like any portfolio.
   await expect(page.getByTestId(`recalc-state-${R.virt}`)).toContainText("Queued")
   await expect(page.getByTestId(`recalc-queue-${R.virt}`)).toContainText("queue position 3")
-  await expect(page.getByTestId(`recalc-charting-${R.virt}`)).toHaveText("—")
+  // pfire-docs #317 — instead of a bare "—", the virtual row shows what its
+  // chart derives from: 3 members, 1 of them stale (amber badge). Real rows
+  // keep their own charting state and carry no derivation marker.
+  const derived = page.getByTestId(`recalc-charting-${R.virt}`).getByTestId("recalc-derived")
+  await expect(derived).toContainText("3 members")
+  await expect(derived).toContainText("1 stale")
+  await expect(page.getByTestId(`recalc-charting-${R.ibkr}`).getByTestId("recalc-derived")).toHaveCount(0)
   // Fallback states and the no-data branch.
   await expect(page.getByTestId(`recalc-state-${R.ikeB}`)).toContainText("Failed")
   await expect(page.getByTestId(`recalc-row-${R.ikeB}`)).toContainText("price bars fetch failed")

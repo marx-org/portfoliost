@@ -19,6 +19,7 @@ const IDS = {
   failed: "55555555-5555-4555-8555-555555555555",
   bare:   "66666666-6666-4666-8666-666666666666",
   staleNoDate: "77777777-7777-4777-8777-777777777777",
+  virt:   "88888888-8888-4888-8888-888888888888",
 }
 
 function fixture(over: Partial<RecalcStatus> = {}): RecalcStatus {
@@ -77,6 +78,15 @@ function withRunner(status: RecalcStatus): RecalcStatus {
         charting: { status: "stale", dirtyFrom: null, version: 5, updatedAt: "2026-12-16T21:39:50.000Z" },
       },
       { portfolioId: IDS.bare, name: "Nowy portfel", backfill: null, charting: null },
+      {
+        // pfire-docs #314/#317 — a consolidated (virtual) portfolio: no chart
+        // facts of its own; the charting cell carries the derivation marker.
+        portfolioId: IDS.virt,
+        name: "V: Core",
+        backfill: { status: "complete", startedAt: null, completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
+        charting: null,
+        derivedFrom: { members: 3, staleMembers: 1 },
+      },
       ...status.portfolios,
     ],
   }
@@ -345,6 +355,42 @@ describe("RecalcView force-recompute buttons (pfire-docs #313)", () => {
 
     expect(wrapper.find('[data-testid="recalc-error"]').text()).toBe("Upstream unavailable")
     expect(wrapper.find('[data-testid="recalc-table"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+// ── pfire-docs #317 — the derivation marker on virtual rows ──────────────────
+
+describe("RecalcView derivation marker (pfire-docs #317)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("virtual rows show the member count and the stale badge; real rows show no marker", async () => {
+    mocked.mockResolvedValue(withRunner(fixture()))
+    const wrapper = await mountView()
+
+    const virtCell = wrapper.get(`[data-testid="recalc-charting-${IDS.virt}"]`)
+    expect(virtCell.find('[data-testid="recalc-derived"]').exists()).toBe(true)
+    expect(virtCell.text()).toContain("3 members")
+    expect(virtCell.text()).toContain("1 stale")
+
+    // A real (complete) row keeps its own state and carries no marker.
+    const doneCell = wrapper.get(`[data-testid="recalc-charting-${IDS.done}"]`)
+    expect(doneCell.find('[data-testid="recalc-derived"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it("a virtual with no members falls back to the em-dash", async () => {
+    const status = withRunner(fixture())
+    const virt = status.portfolios.find((p) => p.portfolioId === IDS.virt)!
+    virt.derivedFrom = { members: 0, staleMembers: 0 }
+    mocked.mockResolvedValue(status)
+    const wrapper = await mountView()
+
+    const cell = wrapper.get(`[data-testid="recalc-charting-${IDS.virt}"]`)
+    expect(cell.find('[data-testid="recalc-derived"]').exists()).toBe(false)
+    expect(cell.text()).toBe("—")
     wrapper.unmount()
   })
 })

@@ -37,6 +37,20 @@ export interface RecalcStatusCharting {
   updatedAt: string
 }
 
+/**
+ * pfire-docs #317 — what a VIRTUAL portfolio's chart is derived from. Virtuals
+ * own no chart facts (their charts are built at read time from the members'
+ * facts), so they emit no stale warning of their own; this is the marker that
+ * shows the derivation instead. `members` = the real portfolios whose positions
+ * carry the virtual's label (the set the recalc cascade arms); `staleMembers` =
+ * how many of those currently have stale chart facts. Null for real portfolios.
+ * A missing field (mid-deploy older wallets) must be treated as null.
+ */
+export interface RecalcStatusDerivedFrom {
+  members: number
+  staleMembers: number
+}
+
 export interface RecalcStatusPortfolio {
   portfolioId: string
   name: string
@@ -44,6 +58,8 @@ export interface RecalcStatusPortfolio {
   backfill: RecalcStatusBackfill | null
   /** Null when the portfolio has never been projected. */
   charting: RecalcStatusCharting | null
+  /** Virtual portfolios only (#317); null for real portfolios. */
+  derivedFrom?: RecalcStatusDerivedFrom | null
 }
 
 export interface RecalcStatus {

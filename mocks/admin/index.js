@@ -259,11 +259,13 @@ export function register(app) {
           // pfire-docs #314 — a CONSOLIDATED (virtual) portfolio queued by a
           // member mutation. Virtuals drain alongside the real portfolios they
           // are built on. No chart facts: virtuals are label views and the
-          // charting chain skips them by design, so the column reads "—".
+          // charting chain skips them by design, so the column reads "—"…
+          // …except since #317 it carries the derivation marker instead.
           portfolioId: R.virt,
           name: "V: Core",
           backfill: { status: "complete", startedAt: "2026-12-16T09:16:02.000Z", completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
           charting: null,
+          derivedFrom: { members: 3, staleMembers: 1 },
         },
       ],
     })
