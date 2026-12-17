@@ -1414,6 +1414,9 @@
     "recomputeQueued": "W kolejce…",
     "revalue": "Odśwież wartości",
     "revalueHint": "Przyrostowe przeliczenie ze świeżymi notowaniami — zachowuje historię, nic nie usuwa",
+    "derivedMembers": "{count} w składzie",
+    "derivedStale": "{count} nieaktualne",
+    "derivedHint": "Portfele wirtualne nie posiadają własnych faktów wykresu — wykres odczytywany jest z faktów tych portfli, więc ich nieaktualność to nieaktualność tego wiersza",
     "recomputeError": "Nie udało się uruchomić przeliczenia"
   },
   "currencyRates": {

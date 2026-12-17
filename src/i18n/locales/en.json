@@ -1414,6 +1414,9 @@
     "recomputeQueued": "Queued…",
     "revalue": "Refresh values",
     "revalueHint": "Incremental re-value with fresh quotes — keeps history, never deletes",
+    "derivedMembers": "{count} members",
+    "derivedStale": "{count} stale",
+    "derivedHint": "Virtual portfolios own no chart facts — the chart is derived at read time from these real portfolios' facts, so their staleness is this row's staleness",
     "recomputeError": "Failed to start the recalculation"
   },
   "currencyRates": {

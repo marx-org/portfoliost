@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { getRecalcStatus, recomputePortfolio, type RecalcStatus, type RecalcStatusPortfolio } from "@/api/adminRecalc"
+import {
+  getRecalcStatus,
+  recomputePortfolio,
+  type RecalcStatus,
+  type RecalcStatusDerivedFrom,
+  type RecalcStatusPortfolio,
+} from "@/api/adminRecalc"
 import { formatDate, formatDateTime } from "@/utils/format"
 
 // pfire-docs #312 — Admin → Recalculation.
@@ -44,6 +50,8 @@ interface RecalcRow {
    */
   chartState: "staleSince" | "stale" | "current" | "none"
   chartDirtyFrom: string | null
+  /** pfire-docs #317 — virtual portfolios only: what the chart derives from. */
+  derivedFrom: RecalcStatusDerivedFrom | null
   lastCompleted: string | null
 }
 
@@ -80,6 +88,7 @@ const rows = computed<RecalcRow[]>(() => {
               ? "stale"
               : "current",
       chartDirtyFrom: p.charting?.dirtyFrom ?? null,
+      derivedFrom: p.derivedFrom ?? null,
       lastCompleted: p.backfill?.completedAt ?? null,
     }
   })
@@ -231,7 +240,24 @@ async function queueRecompute(row: RecalcRow, mode: "full" | "upsert") {
               <span v-else>—</span>
             </td>
             <td class="px-4 py-3" :data-testid="`recalc-charting-${row.portfolio.portfolioId}`">
-              <span v-if="row.chartState === 'staleSince'" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+              <!-- pfire-docs #317 — virtual rows: the derivation marker. A
+                   virtual owns no chart facts, so this replaces the bare "—"
+                   and shows what its chart is built from — with the members'
+                   stale count when any member's facts are stale. -->
+              <span
+                v-if="row.derivedFrom && row.derivedFrom.members > 0"
+                data-testid="recalc-derived"
+                :title="t('recalc.derivedHint')"
+              >
+                <span class="text-xs text-muted">{{ t("recalc.derivedMembers", { count: row.derivedFrom.members }) }}</span>
+                <span
+                  v-if="row.derivedFrom.staleMembers > 0"
+                  class="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+                >
+                  {{ t("recalc.derivedStale", { count: row.derivedFrom.staleMembers }) }}
+                </span>
+              </span>
+              <span v-else-if="row.chartState === 'staleSince'" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                 {{ t("recalc.chartStaleSince", { from: formatDate(row.chartDirtyFrom) }) }}
               </span>
               <span v-else-if="row.chartState === 'stale'" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">

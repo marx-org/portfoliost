@@ -1344,6 +1344,19 @@ async function main() {
       ),
     "",
   )
+  // pfire-docs #317 — …and that row must carry the derivation marker
+  // (members + stale count), which replaces the bare "—" in its charting cell.
+  check(
+    "admin.recalc-status fixture carries a derivedFrom marker on the virtual row",
+    recalcStatusRows.some(
+      (p) =>
+        p.name.startsWith("V:") &&
+        p.derivedFrom &&
+        typeof p.derivedFrom.members === "number" &&
+        typeof p.derivedFrom.staleMembers === "number",
+    ),
+    "",
+  )
   // pfire-docs #313 — the force-recompute endpoint answers "queued".
   const recomputeRes = await request("/admin/recalc/00000000-0000-4000-8000-000000000a10/recompute", {
     method: "POST",
