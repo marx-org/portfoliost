@@ -196,6 +196,7 @@ export function register(app) {
       xtb:    "00000000-0000-4000-8000-000000000a13",
       ikeB:   "00000000-0000-4000-8000-000000000a14",
       tmp:    "00000000-0000-4000-8000-000000000a15",
+      virt:   "00000000-0000-4000-8000-000000000a16",
     }
     ctx.res.json({
       generatedAt: nowIso(),
@@ -204,6 +205,7 @@ export function register(app) {
         queued: [
           { portfolioId: R.ibkr, enqueuedAt: "2026-12-16T21:39:58.000Z" },
           { portfolioId: R.ikeM, enqueuedAt: "2026-12-16T21:39:58.000Z" },
+          { portfolioId: R.virt, enqueuedAt: "2026-12-16T21:39:58.000Z" },
         ],
         gracePending: [R.xtb],
       },
@@ -251,6 +253,16 @@ export function register(app) {
           portfolioId: R.tmp,
           name: "MOCK_TMP_PORTFOLIO",
           backfill: null,
+          charting: null,
+        },
+        {
+          // pfire-docs #314 — a CONSOLIDATED (virtual) portfolio queued by a
+          // member mutation. Virtuals drain alongside the real portfolios they
+          // are built on. No chart facts: virtuals are label views and the
+          // charting chain skips them by design, so the column reads "—".
+          portfolioId: R.virt,
+          name: "V: Core",
+          backfill: { status: "complete", startedAt: "2026-12-16T09:16:02.000Z", completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
           charting: null,
         },
       ],
