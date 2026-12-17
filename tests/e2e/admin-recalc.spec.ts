@@ -140,7 +140,8 @@ test("the Recalculation tab is reachable from the admin nav", async ({ page }) =
 // queued answer; the real proxy goes through wallets' serialized runner).
 test("the Recompute button queues a full pass for a settled row", async ({ page }) => {
   const posts: string[] = []
-  await page.route("**/api/admin/recalc/*/recompute", async (route) => {
+  // Trailing * so the pattern also matches the ?mode=upsert query (#316).
+  await page.route("**/api/admin/recalc/*/recompute*", async (route) => {
     posts.push(route.request().url())
     await route.fulfill({ json: { backfillStatus: "pending" } })
   })
@@ -149,11 +150,13 @@ test("the Recompute button queues a full pass for a settled row", async ({ page 
   await login(page)
   await page.goto("/en/admin/recalc")
 
-  // Rows already in flight (active, queued, grace-pending) disable the button —
+  // Rows already in flight (active, queued, grace-pending) disable the buttons —
   // the runner has one slot per portfolio, so queueing twice is pointless.
   // R.virt is the #314 consolidated row, queued behind its member mutation.
   for (const id of [R.top10, R.ibkr, R.ikeM, R.xtb, R.virt]) {
     await expect(page.getByTestId(`recalc-row-${id}`).getByTestId("recalc-recompute-btn")).toBeDisabled()
+    // pfire-docs #316 — the incremental sibling is disabled in flight too.
+    await expect(page.getByTestId(`recalc-row-${id}`).getByTestId("recalc-revalue-btn")).toBeDisabled()
   }
 
   // A settled row (complete) offers Recompute; confirming queues the FULL pass
@@ -167,4 +170,11 @@ test("the Recompute button queues a full pass for a settled row", async ({ page 
   expect(posts[0]).not.toContain("mode=") // default mode is the full rebuild
   // Reloaded: the row now renders against the same fixture (status re-fetched).
   await expect(page.getByTestId(`recalc-row-${R.ikeB}`)).toBeVisible()
+
+  // pfire-docs #316 — Refresh values queues the ADDITIVE pass (?mode=upsert).
+  const revalue = page.getByTestId(`recalc-row-${R.ikeB}`).getByTestId("recalc-revalue-btn")
+  await expect(revalue).toBeEnabled()
+  await revalue.click()
+  await expect.poll(() => posts.length).toBe(2)
+  expect(posts[1]).toContain(`/api/admin/recalc/${R.ikeB}/recompute?mode=upsert`)
 })

@@ -19,8 +19,8 @@ const { t } = useI18n()
 const status = ref<RecalcStatus | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
-/** Portfolio id with a recompute request in flight (button busy/disabled). */
-const recomputing = ref<string | null>(null)
+/** Portfolio with a recompute request in flight (buttons busy/disabled) + its mode. */
+const recomputing = ref<{ id: string; mode: "full" | "upsert" } | null>(null)
 
 // ── Derived rows ─────────────────────────────────────────────────────────────
 
@@ -142,21 +142,25 @@ onUnmounted(() => {
   if (pollTimer !== null) clearInterval(pollTimer)
 })
 
-// ── Force recompute (pfire-docs #313) ────────────────────────────────────────
+// ── Force recompute (pfire-docs #313) + incremental re-value (#316) ─────────
 
 /** Already in flight? The runner has one slot per portfolio — no point queueing twice. */
 function rowInFlight(row: RecalcRow): boolean {
   return row.state === "active" || row.state === "queued"
 }
 
-async function forceRecompute(row: RecalcRow) {
+/** The portfolio with a request in flight, and which mode it is (for the label). */
+async function queueRecompute(row: RecalcRow, mode: "full" | "upsert") {
   // FULL mode deletes and rebuilds the portfolio's value history — destructive,
   // so it confirms first (the same pattern as the Jobs tab's Wipe & Reimport).
-  const ok = window.confirm(t("recalc.recomputeConfirm", { name: row.portfolio.name }))
-  if (!ok) return
-  recomputing.value = row.portfolio.portfolioId
+  // Upsert is additive (re-value with fresh quotes, never deletes) — no confirm.
+  if (mode === "full") {
+    const ok = window.confirm(t("recalc.recomputeConfirm", { name: row.portfolio.name }))
+    if (!ok) return
+  }
+  recomputing.value = { id: row.portfolio.portfolioId, mode }
   try {
-    await recomputePortfolio(row.portfolio.portfolioId)
+    await recomputePortfolio(row.portfolio.portfolioId, mode)
     // "queued" semantics — reload so the row joins the visible drain.
     await load()
   } catch (e) {
@@ -238,16 +242,36 @@ async function forceRecompute(row: RecalcRow) {
             </td>
             <td class="px-4 py-3 text-muted">{{ row.lastCompleted ? formatDateTime(row.lastCompleted) : "—" }}</td>
             <td class="px-4 py-3 text-right">
-              <button
-                type="button"
-                class="btn-ghost text-xs"
-                data-testid="recalc-recompute-btn"
-                :disabled="rowInFlight(row) || recomputing !== null"
-                :title="t('recalc.recomputeHint')"
-                @click="forceRecompute(row)"
-              >
-                {{ recomputing === row.portfolio.portfolioId ? t("recalc.recomputeQueued") : t("recalc.recompute") }}
-              </button>
+              <div class="flex justify-end gap-2">
+                <button
+                  type="button"
+                  class="btn-ghost text-xs"
+                  data-testid="recalc-revalue-btn"
+                  :disabled="rowInFlight(row) || recomputing !== null"
+                  :title="t('recalc.revalueHint')"
+                  @click="queueRecompute(row, 'upsert')"
+                >
+                  {{
+                    recomputing?.id === row.portfolio.portfolioId && recomputing?.mode === "upsert"
+                      ? t("recalc.recomputeQueued")
+                      : t("recalc.revalue")
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost text-xs"
+                  data-testid="recalc-recompute-btn"
+                  :disabled="rowInFlight(row) || recomputing !== null"
+                  :title="t('recalc.recomputeHint')"
+                  @click="queueRecompute(row, 'full')"
+                >
+                  {{
+                    recomputing?.id === row.portfolio.portfolioId && recomputing?.mode === "full"
+                      ? t("recalc.recomputeQueued")
+                      : t("recalc.recompute")
+                  }}
+                </button>
+              </div>
             </td>
           </tr>
           <tr v-if="rows.length === 0">

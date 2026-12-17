@@ -270,9 +270,27 @@ describe("RecalcView force-recompute buttons (pfire-docs #313)", () => {
     await flushPromises()
 
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("IBKR"))
-    // The client defaults mode to "full" — the view passes only the id.
-    expect(mockedRecompute).toHaveBeenCalledWith(IDS.done)
+    // The view passes the mode explicitly; the full rebuild is the default.
+    expect(mockedRecompute).toHaveBeenCalledWith(IDS.done, "full")
     // "queued" semantics — the view reloads so the row joins the visible drain.
+    expect(mocked).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it("offers Refresh values on an idle row and queues the incremental pass with no confirm", async () => {
+    mocked.mockResolvedValue(fixture())
+    const confirm = confirmSpy(true)
+    const wrapper = await mountView()
+
+    const btn = wrapper.find('[data-testid="recalc-revalue-btn"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toBe("Refresh values")
+    await btn.trigger("click")
+    await flushPromises()
+
+    // Incremental is additive and non-destructive — it must NOT confirm.
+    expect(confirm).not.toHaveBeenCalled()
+    expect(mockedRecompute).toHaveBeenCalledWith(IDS.done, "upsert")
     expect(mocked).toHaveBeenCalledTimes(2)
     wrapper.unmount()
   })
@@ -303,13 +321,16 @@ describe("RecalcView force-recompute buttons (pfire-docs #313)", () => {
     )
     const wrapper = await mountView()
 
-    const btnOf = (id: string) => wrapper.find(`[data-testid="recalc-row-${id}"] [data-testid="recalc-recompute-btn"]`)
-    expect((btnOf(IDS.active).element as HTMLButtonElement).disabled).toBe(true)
-    expect((btnOf(IDS.queued).element as HTMLButtonElement).disabled).toBe(true)
-    // Queued-via-grace is already in the drain too.
-    expect((btnOf(IDS.grace).element as HTMLButtonElement).disabled).toBe(true)
-    // A settled row is not.
-    expect((btnOf(IDS.done).element as HTMLButtonElement).disabled).toBe(false)
+    const btnOf = (id: string, testid = "recalc-recompute-btn") =>
+      wrapper.find(`[data-testid="recalc-row-${id}"] [data-testid="${testid}"]`)
+    for (const testid of ["recalc-recompute-btn", "recalc-revalue-btn"]) {
+      expect((btnOf(IDS.active, testid).element as HTMLButtonElement).disabled).toBe(true)
+      expect((btnOf(IDS.queued, testid).element as HTMLButtonElement).disabled).toBe(true)
+      // Queued-via-grace is already in the drain too.
+      expect((btnOf(IDS.grace, testid).element as HTMLButtonElement).disabled).toBe(true)
+      // A settled row is not.
+      expect((btnOf(IDS.done, testid).element as HTMLButtonElement).disabled).toBe(false)
+    }
     wrapper.unmount()
   })
 
