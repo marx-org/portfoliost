@@ -1,14 +1,15 @@
 import { flushPromises, mount } from "@vue/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RecalcView from "@/modules/admin/RecalcView.vue"
-import { getRecalcStatus, type RecalcStatus } from "@/api/adminRecalc"
+import { getRecalcStatus, recomputePortfolio, type RecalcStatus } from "@/api/adminRecalc"
 
 vi.mock("@/api/adminRecalc", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/adminRecalc")>()
-  return { ...actual, getRecalcStatus: vi.fn() }
+  return { ...actual, getRecalcStatus: vi.fn(), recomputePortfolio: vi.fn() }
 })
 
 const mocked = vi.mocked(getRecalcStatus)
+const mockedRecompute = vi.mocked(recomputePortfolio)
 
 const IDS = {
   active: "11111111-1111-4111-8111-111111111111",
@@ -230,6 +231,98 @@ describe("RecalcView (pfire-docs #312)", () => {
 
     expect(wrapper.find('[data-testid="recalc-error"]').text()).toBe("Upstream unavailable")
     // The stale table stays readable instead of being replaced by an empty one.
+    expect(wrapper.find('[data-testid="recalc-table"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+// ── pfire-docs #313 — force-recompute buttons ────────────────────────────────
+
+describe("RecalcView force-recompute buttons (pfire-docs #313)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedRecompute.mockResolvedValue({ backfillStatus: "pending" })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  // happy-dom does not implement window.confirm — stub the global instead of
+  // spying on it (same pattern as ListingOverridesView.test.ts).
+  function confirmSpy(result: boolean) {
+    const fn = vi.fn(() => result)
+    vi.stubGlobal("confirm", fn)
+    return fn
+  }
+
+  it("offers Recompute on an idle row and queues the full pass after confirming", async () => {
+    mocked.mockResolvedValue(fixture()) // idle fleet, one complete portfolio
+    const confirm = confirmSpy(true)
+    const wrapper = await mountView()
+
+    const btn = wrapper.find('[data-testid="recalc-recompute-btn"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toBe("Recompute")
+    await btn.trigger("click")
+    await flushPromises()
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("IBKR"))
+    // The client defaults mode to "full" — the view passes only the id.
+    expect(mockedRecompute).toHaveBeenCalledWith(IDS.done)
+    // "queued" semantics — the view reloads so the row joins the visible drain.
+    expect(mocked).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it("confirming nothing changes nothing", async () => {
+    mocked.mockResolvedValue(fixture())
+    confirmSpy(false)
+    const wrapper = await mountView()
+
+    await wrapper.find('[data-testid="recalc-recompute-btn"]').trigger("click")
+    await flushPromises()
+
+    expect(mockedRecompute).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it("disables the button for rows already in flight (active or queued)", async () => {
+    mocked.mockResolvedValue(
+      withRunner(
+        fixture({
+          runner: {
+            active: { portfolioId: IDS.active, startedAt: "2026-12-16T21:40:12.000Z" },
+            queued: [{ portfolioId: IDS.queued, enqueuedAt: "2026-12-16T21:39:58.000Z" }],
+            gracePending: [IDS.grace],
+          },
+        }),
+      ),
+    )
+    const wrapper = await mountView()
+
+    const btnOf = (id: string) => wrapper.find(`[data-testid="recalc-row-${id}"] [data-testid="recalc-recompute-btn"]`)
+    expect((btnOf(IDS.active).element as HTMLButtonElement).disabled).toBe(true)
+    expect((btnOf(IDS.queued).element as HTMLButtonElement).disabled).toBe(true)
+    // Queued-via-grace is already in the drain too.
+    expect((btnOf(IDS.grace).element as HTMLButtonElement).disabled).toBe(true)
+    // A settled row is not.
+    expect((btnOf(IDS.done).element as HTMLButtonElement).disabled).toBe(false)
+    wrapper.unmount()
+  })
+
+  it("a failed recompute surfaces the error and keeps the table", async () => {
+    mocked.mockResolvedValue(fixture())
+    confirmSpy(true)
+    mockedRecompute.mockRejectedValue(new Error("Upstream unavailable"))
+    const wrapper = await mountView()
+
+    await wrapper.find('[data-testid="recalc-recompute-btn"]').trigger("click")
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="recalc-error"]').text()).toBe("Upstream unavailable")
     expect(wrapper.find('[data-testid="recalc-table"]').exists()).toBe(true)
     wrapper.unmount()
   })

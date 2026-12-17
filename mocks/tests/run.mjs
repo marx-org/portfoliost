@@ -1334,6 +1334,16 @@ async function main() {
       recalcStatusRows.some((p) => p.backfill?.status === "failed"),
     "",
   )
+  // pfire-docs #313 — the force-recompute endpoint answers "queued".
+  const recomputeRes = await request("/admin/recalc/00000000-0000-4000-8000-000000000a10/recompute", {
+    method: "POST",
+    token,
+  })
+  check(
+    "admin.recalc-recompute → pending",
+    recomputeRes.status === 200 && recomputeRes.json?.backfillStatus === "pending",
+    `got ${recomputeRes.status}`,
+  )
 
   // ── 404 + errors ────────────────────────────────────────────
   const nope = await request("/does/not/exist", { token })

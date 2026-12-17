@@ -119,3 +119,36 @@ test("the Recalculation tab is reachable from the admin nav", async ({ page }) =
   await expect(page).toHaveURL(/\/en\/admin\/recalc/)
   await expect(page.getByTestId("recalc-table")).toBeVisible()
 })
+
+// pfire-docs #313 — the force-recompute buttons. The POST is intercepted too,
+// so the spec stays deterministic on both e2e modes (the mock mirrors the
+// queued answer; the real proxy goes through wallets' serialized runner).
+test("the Recompute button queues a full pass for a settled row", async ({ page }) => {
+  const posts: string[] = []
+  await page.route("**/api/admin/recalc/*/recompute", async (route) => {
+    posts.push(route.request().url())
+    await route.fulfill({ json: { backfillStatus: "pending" } })
+  })
+  await stubRecalcStatus(page)
+  page.on("dialog", (dialog) => dialog.accept())
+  await login(page)
+  await page.goto("/en/admin/recalc")
+
+  // Rows already in flight (active, queued, grace-pending) disable the button —
+  // the runner has one slot per portfolio, so queueing twice is pointless.
+  for (const id of [R.top10, R.ibkr, R.ikeM, R.xtb]) {
+    await expect(page.getByTestId(`recalc-row-${id}`).getByTestId("recalc-recompute-btn")).toBeDisabled()
+  }
+
+  // A settled row (complete) offers Recompute; confirming queues the FULL pass
+  // and the table reloads to show the drain.
+  const settled = page.getByTestId(`recalc-row-${R.ikeB}`).getByTestId("recalc-recompute-btn")
+  await expect(settled).toBeEnabled()
+  await settled.click()
+
+  await expect.poll(() => posts.length).toBe(1)
+  expect(posts[0]).toContain(`/api/admin/recalc/${R.ikeB}/recompute`)
+  expect(posts[0]).not.toContain("mode=") // default mode is the full rebuild
+  // Reloaded: the row now renders against the same fixture (status re-fetched).
+  await expect(page.getByTestId(`recalc-row-${R.ikeB}`)).toBeVisible()
+})
