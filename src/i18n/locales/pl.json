@@ -1406,7 +1406,13 @@
     "chartCurrent": "aktualne",
     "noPortfolios": "Brak portfeli",
     "generatedAt": "Wygenerowano {when}",
-    "pollingNote": "auto-odświeżanie, dopóki coś czeka"
+    "pollingNote": "auto-odświeżanie, dopóki coś czeka",
+    "colActions": "Akcje",
+    "recompute": "Przelicz",
+    "recomputeHint": "Wymuś pełne przeliczenie: usuwa i odbudowuje historię wartości portfela",
+    "recomputeConfirm": "Wymusić PEŁNE przeliczenie portfela {name}? Spowoduje to usunięcie i odbudowę jego historii wartości.",
+    "recomputeQueued": "W kolejce…",
+    "recomputeError": "Nie udało się uruchomić przeliczenia"
   },
   "currencyRates": {
     "eyebrow": "ADMIN / KURSY WALUT",

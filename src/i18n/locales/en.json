@@ -1406,7 +1406,13 @@
     "chartCurrent": "current",
     "noPortfolios": "No portfolios",
     "generatedAt": "Generated {when}",
-    "pollingNote": "auto-refreshing while something is pending"
+    "pollingNote": "auto-refreshing while something is pending",
+    "colActions": "Actions",
+    "recompute": "Recompute",
+    "recomputeHint": "Force a full recalculation: deletes and rebuilds the portfolio's value history",
+    "recomputeConfirm": "Force a FULL recalculation of {name}? This deletes and rebuilds its value history.",
+    "recomputeQueued": "Queued…",
+    "recomputeError": "Failed to start the recalculation"
   },
   "currencyRates": {
     "eyebrow": "ADMIN / CURRENCY RATES",

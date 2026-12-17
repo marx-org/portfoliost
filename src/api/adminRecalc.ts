@@ -61,3 +61,20 @@ export interface RecalcStatus {
 export function getRecalcStatus(): Promise<RecalcStatus> {
   return http.get<RecalcStatus>("/api/admin/recalc/status")
 }
+
+/** pfire-docs #313 — force a recalculation pass for one portfolio. */
+export interface RecomputeResponse {
+  /** "queued" semantics: the pass runs through the serialized runner. */
+  backfillStatus: "pending" | "complete" | "failed"
+}
+
+/**
+ * Force a recalculation pass. Default mode is the FULL delete+rebuild
+ * (destructive — confirm before calling); `upsert` is the additive re-value
+ * with the pricing tail. Resolves once the pass is QUEUED, not when it is
+ * done — poll getRecalcStatus() for the drain.
+ */
+export function recomputePortfolio(portfolioId: string, mode: "full" | "upsert" = "full"): Promise<RecomputeResponse> {
+  const query = mode === "upsert" ? "?mode=upsert" : ""
+  return http.post<RecomputeResponse>(`/api/admin/recalc/${portfolioId}/recompute${query}`)
+}

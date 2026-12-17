@@ -256,4 +256,13 @@ export function register(app) {
       ],
     })
   })
+
+  // POST /api/admin/recalc/:portfolioId/recompute — force recompute
+  // (pfire-docs #313). The real endpoint answers {backfillStatus:"pending"}:
+  // queued through the serialized runner, not done. The panel reloads status
+  // after the call; the mock mirrors the queued answer.
+  app.post("/api/admin/recalc/:portfolioId/recompute", (ctx) => {
+    if (!requireAuth(ctx)) return
+    ctx.res.json({ backfillStatus: "pending" })
+  })
 }

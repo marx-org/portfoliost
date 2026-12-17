@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { getRecalcStatus, type RecalcStatus, type RecalcStatusPortfolio } from "@/api/adminRecalc"
+import { getRecalcStatus, recomputePortfolio, type RecalcStatus, type RecalcStatusPortfolio } from "@/api/adminRecalc"
 import { formatDate, formatDateTime } from "@/utils/format"
 
 // pfire-docs #312 — Admin → Recalculation.
@@ -19,6 +19,8 @@ const { t } = useI18n()
 const status = ref<RecalcStatus | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
+/** Portfolio id with a recompute request in flight (button busy/disabled). */
+const recomputing = ref<string | null>(null)
 
 // ── Derived rows ─────────────────────────────────────────────────────────────
 
@@ -139,6 +141,30 @@ onMounted(load)
 onUnmounted(() => {
   if (pollTimer !== null) clearInterval(pollTimer)
 })
+
+// ── Force recompute (pfire-docs #313) ────────────────────────────────────────
+
+/** Already in flight? The runner has one slot per portfolio — no point queueing twice. */
+function rowInFlight(row: RecalcRow): boolean {
+  return row.state === "active" || row.state === "queued"
+}
+
+async function forceRecompute(row: RecalcRow) {
+  // FULL mode deletes and rebuilds the portfolio's value history — destructive,
+  // so it confirms first (the same pattern as the Jobs tab's Wipe & Reimport).
+  const ok = window.confirm(t("recalc.recomputeConfirm", { name: row.portfolio.name }))
+  if (!ok) return
+  recomputing.value = row.portfolio.portfolioId
+  try {
+    await recomputePortfolio(row.portfolio.portfolioId)
+    // "queued" semantics — reload so the row joins the visible drain.
+    await load()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : t("recalc.recomputeError")
+  } finally {
+    recomputing.value = null
+  }
+}
 </script>
 
 <template>
@@ -167,6 +193,7 @@ onUnmounted(() => {
             <th class="px-4 py-3">{{ t("recalc.colQueue") }}</th>
             <th class="px-4 py-3">{{ t("recalc.colCharting") }}</th>
             <th class="px-4 py-3">{{ t("recalc.colLastCompleted") }}</th>
+            <th class="px-4 py-3 text-right">{{ t("recalc.colActions") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -210,9 +237,21 @@ onUnmounted(() => {
               <span v-else class="text-muted">—</span>
             </td>
             <td class="px-4 py-3 text-muted">{{ row.lastCompleted ? formatDateTime(row.lastCompleted) : "—" }}</td>
+            <td class="px-4 py-3 text-right">
+              <button
+                type="button"
+                class="btn-ghost text-xs"
+                data-testid="recalc-recompute-btn"
+                :disabled="rowInFlight(row) || recomputing !== null"
+                :title="t('recalc.recomputeHint')"
+                @click="forceRecompute(row)"
+              >
+                {{ recomputing === row.portfolio.portfolioId ? t("recalc.recomputeQueued") : t("recalc.recompute") }}
+              </button>
+            </td>
           </tr>
           <tr v-if="rows.length === 0">
-            <td colspan="5" class="px-4 py-8 text-center text-muted">{{ t("recalc.noPortfolios") }}</td>
+            <td colspan="6" class="px-4 py-8 text-center text-muted">{{ t("recalc.noPortfolios") }}</td>
           </tr>
         </tbody>
       </table>
