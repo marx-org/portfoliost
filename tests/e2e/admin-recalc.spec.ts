@@ -18,6 +18,7 @@ const R = {
   xtb: "00000000-0000-4000-8000-000000000a13",
   ikeB: "00000000-0000-4000-8000-000000000a14",
   tmp: "00000000-0000-4000-8000-000000000a15",
+  virt: "00000000-0000-4000-8000-000000000a16",
 }
 
 const FIXTURE = {
@@ -27,6 +28,7 @@ const FIXTURE = {
     queued: [
       { portfolioId: R.ibkr, enqueuedAt: "2026-12-16T21:39:58.000Z" },
       { portfolioId: R.ikeM, enqueuedAt: "2026-12-16T21:39:58.000Z" },
+      { portfolioId: R.virt, enqueuedAt: "2026-12-16T21:39:58.000Z" },
     ],
     gracePending: [R.xtb],
   },
@@ -75,6 +77,14 @@ const FIXTURE = {
       backfill: null,
       charting: null,
     },
+    {
+      // pfire-docs #314 — a CONSOLIDATED (virtual) portfolio queued by a member
+      // mutation, draining alongside the real portfolios it is built on.
+      portfolioId: R.virt,
+      name: "V: Core",
+      backfill: { status: "complete", startedAt: "2026-12-16T09:16:02.000Z", completedAt: "2026-12-16T09:17:19.000Z", errorMessage: null },
+      charting: null,
+    },
   ],
 }
 
@@ -99,6 +109,11 @@ test("the Recalculation tab renders the derived queue table", async ({ page }) =
   // …including the grace window, where the persisted row still says complete.
   await expect(page.getByTestId(`recalc-state-${R.xtb}`)).toContainText("Queued")
   await expect(page.getByTestId(`recalc-queue-${R.xtb}`)).toContainText("entering the queue shortly")
+  // pfire-docs #314 — the consolidated (virtual) row queues behind its member
+  // mutation like any portfolio, and owns no chart facts ("—" column).
+  await expect(page.getByTestId(`recalc-state-${R.virt}`)).toContainText("Queued")
+  await expect(page.getByTestId(`recalc-queue-${R.virt}`)).toContainText("queue position 3")
+  await expect(page.getByTestId(`recalc-charting-${R.virt}`)).toHaveText("—")
   // Fallback states and the no-data branch.
   await expect(page.getByTestId(`recalc-state-${R.ikeB}`)).toContainText("Failed")
   await expect(page.getByTestId(`recalc-row-${R.ikeB}`)).toContainText("price bars fetch failed")
@@ -136,7 +151,8 @@ test("the Recompute button queues a full pass for a settled row", async ({ page 
 
   // Rows already in flight (active, queued, grace-pending) disable the button —
   // the runner has one slot per portfolio, so queueing twice is pointless.
-  for (const id of [R.top10, R.ibkr, R.ikeM, R.xtb]) {
+  // R.virt is the #314 consolidated row, queued behind its member mutation.
+  for (const id of [R.top10, R.ibkr, R.ikeM, R.xtb, R.virt]) {
     await expect(page.getByTestId(`recalc-row-${id}`).getByTestId("recalc-recompute-btn")).toBeDisabled()
   }
 

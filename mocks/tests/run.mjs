@@ -1334,6 +1334,16 @@ async function main() {
       recalcStatusRows.some((p) => p.backfill?.status === "failed"),
     "",
   )
+  // pfire-docs #314 — the fixture must carry a consolidated (virtual) row in
+  // flight: queued behind its member mutation, with no chart facts of its own.
+  check(
+    "admin.recalc-status fixture carries an in-flight virtual row",
+    recalcStatusRows.some((p) => p.name.startsWith("V:") && p.charting === null) &&
+      recalcStatusRunner?.queued?.some((t) =>
+        recalcStatusRows.some((p) => p.portfolioId === t.portfolioId && p.name.startsWith("V:")),
+      ),
+    "",
+  )
   // pfire-docs #313 — the force-recompute endpoint answers "queued".
   const recomputeRes = await request("/admin/recalc/00000000-0000-4000-8000-000000000a10/recompute", {
     method: "POST",
