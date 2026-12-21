@@ -14,6 +14,11 @@
  *
  * The raw-`value` path is kept as a fallback for a pre-migration snapshot row
  * that has no TWR column, so the card renders rather than blanking.
+ *
+ * A window with no capital at all (`invested = 0` on every point) is not a
+ * pre-migration row: the backend sends no index there either, but the raw
+ * value is a book of positions with no funding behind it, so a peak over it
+ * is meaningless. That window returns `null` instead of falling back.
  */
 
 export interface DrawdownPoint {
@@ -21,6 +26,8 @@ export interface DrawdownPoint {
   value?: number | null
   /** Flow-neutral index, 100-based. */
   cumulativeTwr?: number | null
+  /** Cumulative net external contributions; `0` means no capital behind the point. */
+  invested?: number | null
 }
 
 /**
@@ -29,6 +36,11 @@ export interface DrawdownPoint {
  */
 export function currentDrawdownPercent(points: DrawdownPoint[]): number | null {
   if (points.length < 2) return null
+
+  // No capital on every point: only an explicit `invested: 0` counts. A
+  // missing/null `invested` proves nothing (pre-migration rows), so it must
+  // not suppress the fallback the way a reported zero does.
+  if (points.every((p) => p.invested === 0)) return null
 
   const twr = points.map((p) => (typeof p.cumulativeTwr === "number" ? p.cumulativeTwr : NaN))
   const hasTwr = twr.some((v) => isFinite(v))
