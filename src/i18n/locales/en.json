@@ -556,6 +556,7 @@
     "calmarRatio": "Calmar Ratio",
     "winRate": "Win Rate",
     "periodReturn": "Period Return",
+    "moneyWeightedReturn": "Money-weighted return",
     "dowSun": "SUN",
     "dowMon": "MON",
     "dowTue": "TUE",

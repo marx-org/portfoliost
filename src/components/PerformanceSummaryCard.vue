@@ -17,6 +17,7 @@ import { useI18n } from "vue-i18n"
 import { computed } from "vue"
 import type { PortfolioAnalytics } from "@/api/types"
 import { formatPercent, formatSignedCurrency } from "@/utils/format"
+import { withheldText } from "@/utils/withheld"
 import { useDisplayConversion } from "@/composables/useDisplayConversion"
 import InfoTip from "@/components/InfoTip.vue"
 
@@ -80,14 +81,6 @@ function pct(v: number | null | undefined): string {
 function signClass(v: number | null | undefined): string {
   if (v == null || v === 0) return ""
   return v > 0 ? "text-emerald" : "text-danger"
-}
-
-/** Plain-language rendering of the contract's withheld reasons. */
-function withheldText(reason: string | null | undefined): string {
-  if (reason === "insufficient_history") return t("perf.withheldNoHistory")
-  if (reason === "no_capital") return t("perf.withheldNoCapital")
-  if (reason === "invalid_data") return t("perf.withheldGaps")
-  return t("perf.withheldNA")
 }
 
 const twrPa = computed(() => perf.value?.annualizedReturn ?? null)
