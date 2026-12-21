@@ -35,6 +35,51 @@ describe("currentDrawdownPercent", () => {
     expect(currentDrawdownPercent(series)).toBe(-25)
   })
 
+  it("falls back to raw value for a pre-migration series with capital and no index", () => {
+    const series = [
+      { value: 100, invested: 100 },
+      { value: 80, invested: 100 },
+      { value: 120, invested: 100 },
+      { value: 90, invested: 100 },
+    ]
+    expect(currentDrawdownPercent(series)).toBe(-25)
+  })
+
+  it("returns null for an all-invested:0 series with no index, however the value moves", () => {
+    // The #269 prod shape: value climbing 2 933 → 35 121 with no funding
+    // behind it. The backend sends no index for such a window, so without
+    // the capital guard this fell back to a meaningless raw-value peak.
+    const series = [
+      { value: 2933, invested: 0 },
+      { value: 12000, invested: 0 },
+      { value: 35121, invested: 0 },
+    ]
+    expect(currentDrawdownPercent(series)).toBeNull()
+  })
+
+  it("returns null for an all-invested:0 series even when an index is present", () => {
+    const series = [
+      { value: 100, invested: 0, cumulativeTwr: 100 },
+      { value: 50, invested: 0, cumulativeTwr: 50 },
+    ]
+    expect(currentDrawdownPercent(series)).toBeNull()
+  })
+
+  it("still falls back when only some points have no capital", () => {
+    const series = [
+      { value: 100, invested: 0 },
+      { value: 80, invested: 100 },
+      { value: 120, invested: 100 },
+      { value: 90, invested: 100 },
+    ]
+    expect(currentDrawdownPercent(series)).toBe(-25)
+  })
+
+  it("does not treat a missing invested as no capital", () => {
+    const series = [{ value: 100, invested: 0 }, { value: 80 }, { value: 120 }, { value: 90 }]
+    expect(currentDrawdownPercent(series)).toBe(-25)
+  })
+
   it("agrees with the raw-value path on a no-flow series", () => {
     // TWR is proportional to value here, so both paths must give the same number.
     const twr = [{ value: 100, cumulativeTwr: 100 }, { value: 120, cumulativeTwr: 120 }, { value: 60, cumulativeTwr: 60 }]
