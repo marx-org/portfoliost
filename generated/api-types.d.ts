@@ -2501,6 +2501,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/recalc-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recalculation queue state and per-portfolio backfill/charting status
+         * @description No auth — reachable only inside the cluster. Serves the in-process runner snapshot (the one active pass, the FIFO queue, the portfolios whose mutation-coalescing grace timer has not fired yet) joined with each portfolio's persisted backfill metadata and charting projection state. Wallets runs replicas=1, so the in-process snapshot is the whole truth for queued/running; the persisted backfill status is written at pass start and lags the enqueue by design, so it must not be presented as queue truth on its own.
+         */
+        get: operations["getRecalcStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/recompute/{portfolioId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["portfolioId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Force a recalculation pass for one portfolio (admin-triggered)
+         * @description No auth — reachable only inside the cluster; the admin proxy (JWT + portfoliost_admin gated) is the caller, so the ownership check the user-facing POST /portfolios/{id}/recompute performs is deliberately absent here. Same core as that route: default mode is the FULL delete+rebuild with the charting restatement chained behind it; mode=upsert is the additive re-value with the pricing tail. Enqueues through the serialized runner — the response means "queued", not "done"; watch GET /internal/recalc-status for the drain. Virtual portfolios are allowed (they own no chart facts; the chain skips them), matching the user route.
+         */
+        post: operations["internalRecomputePortfolio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4372,15 +4414,16 @@ export interface components {
             concentrationRisks?: Record<string, never>[];
             correlationMatrix?: number[][];
         };
+        /** @description Risk metrics for one window. A null field means "not measured" — the window has no capital (`no_capital`) or too little history (`insufficient_history`) — never a real zero. The *WithheldReason fields carry the reason; consumers must not read null as 0. */
         PortfolioRiskMetrics: {
-            sharpeRatio?: number;
-            sortinoRatio?: number;
-            calmarRatio?: number;
-            volatility?: number;
-            maxDrawdown?: number;
-            winRate?: number;
+            sharpeRatio?: number | null;
+            sortinoRatio?: number | null;
+            calmarRatio?: number | null;
+            volatility?: number | null;
+            maxDrawdown?: number | null;
+            winRate?: number | null;
             moneyWeightedReturn?: number | null;
-            periodReturnPercent?: number;
+            periodReturnPercent?: number | null;
             annualizedReturn?: number | null;
             annualizedReturnWithheldReason?: string | null;
             moneyWeightedReturnWithheldReason?: string | null;
@@ -4987,6 +5030,63 @@ export interface components {
         ApplySplitResponse: {
             updatedTransactions: number;
             affectedPortfolios: number;
+        };
+        RecalcStatus: {
+            /** Format: date-time */
+            generatedAt: string;
+            runner: components["schemas"]["RecalcStatusRunner"];
+            portfolios: components["schemas"]["RecalcStatusPortfolio"][];
+        };
+        /** @description The wallets backfill runner's in-process state: at most ONE pass runs cluster-wide (the 2026-09-19 postgres CPU-saturation fix), the rest wait FIFO. `gracePending` are portfolios whose mutation coalescing grace timer has not fired yet — they are queued nowhere and active nowhere, which is exactly the window the persisted backfill status still reads 'complete' for. Wallets runs replicas=1, so this snapshot is the whole truth; the persisted status lags the enqueue by design and must never be presented as queue truth on its own. */
+        RecalcStatusRunner: {
+            active: {
+                /** Format: uuid */
+                portfolioId: string;
+                /** Format: date-time */
+                startedAt: string;
+            } | null;
+            queued: components["schemas"]["RecalcStatusQueuedTask"][];
+            /** @description Portfolio ids whose recalc grace timer is still pending. */
+            gracePending: string[];
+        };
+        RecalcStatusQueuedTask: {
+            /** Format: uuid */
+            portfolioId: string;
+            /** Format: date-time */
+            enqueuedAt: string;
+        };
+        RecalcStatusPortfolio: {
+            /** Format: uuid */
+            portfolioId: string;
+            name: string;
+            /** @description Persisted portfolio_backfill_metadata row; null when the portfolio has no row yet. Status is written at PASS START, not at enqueue — see RecalcStatusRunner. */
+            backfill: components["schemas"]["RecalcStatusBackfill"] | null;
+            /** @description Persisted chart_projection_state row; null when the portfolio has never been projected. `dirtyFrom` is the earliest date whose chart facts are stale. */
+            charting: components["schemas"]["RecalcStatusCharting"] | null;
+            /** @description Virtual portfolios only (pfire-docs #317): the real portfolios whose positions carry the virtual's label — the accounts a virtual chart is DERIVED from at read time, because virtuals own no chart facts of their own (that is why their `charting` is null and they emit no stale warning). `members` counts those portfolios (the same set the recalc cascade arms), `staleMembers` how many of them currently have stale chart facts. Null for real portfolios. Optional and null-safe: consumers must treat a missing field as null (mid-deploy responses from an older wallets may omit it). */
+            derivedFrom?: components["schemas"]["RecalcStatusDerivedFrom"] | null;
+        };
+        RecalcStatusDerivedFrom: {
+            members: number;
+            staleMembers: number;
+        };
+        RecalcStatusBackfill: {
+            /** @enum {string} */
+            status: "pending" | "complete" | "failed";
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            errorMessage?: string | null;
+        };
+        RecalcStatusCharting: {
+            /** @enum {string} */
+            status: "pending" | "complete" | "failed" | "stale";
+            /** Format: date */
+            dirtyFrom?: string | null;
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
         };
         Watchlist: {
             /** Format: uuid */
@@ -9363,6 +9463,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplySplitResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getRecalcStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recalculation status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecalcStatus"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    internalRecomputePortfolio: {
+        parameters: {
+            query?: {
+                /** @description "upsert" for the additive pass; absent (or anything else) runs the destructive full delete+rebuild. */
+                mode?: "upsert";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["portfolioId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recompute enqueued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillRecomputeResponse"];
+                };
+            };
+            /** @description Portfolio not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal error */
