@@ -556,6 +556,7 @@
     "calmarRatio": "Wskaźnik Calmar",
     "winRate": "Skuteczność",
     "periodReturn": "Zwrot za okres",
+    "moneyWeightedReturn": "Zwrot ważony ilością pieniędzy",
     "dowSun": "NIE",
     "dowMon": "PON",
     "dowTue": "WT",

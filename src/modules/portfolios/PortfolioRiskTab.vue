@@ -1,27 +1,40 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 import { getPortfolioRiskMetrics } from "@/api/portfolios"
+import type { PortfolioRiskMetrics } from "@/api/types"
 import { formatNumber, formatPercent } from "@/utils/format"
+import { withheldText } from "@/utils/withheld"
 
 const { t } = useI18n()
 const route = useRoute()
 const id = String(route.params.id)
-const riskMetrics = ref<Record<string, number | null> | null>(null)
+const riskMetrics = ref<PortfolioRiskMetrics | null>(null)
 
 onMounted(async () => {
   try {
-    riskMetrics.value = (await getPortfolioRiskMetrics(id)) as Record<string, number | null> | null
+    riskMetrics.value = (await getPortfolioRiskMetrics(id)) as PortfolioRiskMetrics | null
   } catch {
     riskMetrics.value = null
   }
 })
 
-function riskRow(key: string, format: (v: number) => string): string {
+function riskRow(key: keyof PortfolioRiskMetrics, format: (v: number) => string): string {
   const v = riskMetrics.value?.[key]
   return typeof v === "number" ? format(v) : "—"
 }
+
+// #270 — a withheld MWR says why. `/risk-metrics` carries
+// `moneyWeightedReturnWithheldReason` next to the null value (`no_capital` for
+// a window with no capital, `insufficient_history` when the index is
+// unavailable), so the cell renders the reason under the em-dash instead of
+// leaving a bare "—". No reason string → no text: the em-dash stands alone and
+// a missing reason is never dressed up as "not available".
+const mwrWithheldText = computed(() => {
+  const reason = riskMetrics.value?.moneyWeightedReturnWithheldReason
+  return reason ? withheldText(reason) : null
+})
 </script>
 
 <template>
@@ -55,6 +68,15 @@ function riskRow(key: string, format: (v: number) => string): string {
       <div class="rounded-lg bg-surface-2 p-4">
         <dt class="text-sm text-muted">{{ t("portfolios.periodReturn") }}</dt>
         <dd class="mt-1 text-xl font-semibold tabular-nums">{{ riskRow("periodReturnPercent", formatPercent) }}</dd>
+      </div>
+      <div class="rounded-lg bg-surface-2 p-4">
+        <dt class="text-sm text-muted">{{ t("portfolios.moneyWeightedReturn") }}</dt>
+        <dd class="mt-1 text-xl font-semibold tabular-nums" data-testid="risk-mwr">{{ riskRow("moneyWeightedReturn", formatPercent) }}</dd>
+        <p
+          v-if="mwrWithheldText"
+          class="mt-1 text-xs text-muted"
+          data-testid="risk-mwr-withheld"
+        >{{ mwrWithheldText }}</p>
       </div>
     </dl>
   </div>
