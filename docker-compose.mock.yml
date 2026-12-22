@@ -2,11 +2,13 @@
 #
 # Points the gateway's instruments/news/logos upstreams at the example-service
 # mock so the SPA is served the original virtual dividend-research data over
-# real HTTP (no interception, no production data). Use only for the mock
-# acceptance run, then restore the default stack:
+# real HTTP (no interception, no production data). The 6 `@mock-instruments`
+# specs in research-dividend-mock.spec.ts only pass under this override;
+# `npm run test:e2e` (scripts/e2e-all.mjs) switches the gateway here for
+# that phase and restores the default stack afterwards (#262). By hand:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.mock.yml up -d gateway
-#   npx playwright test research-dividend-mock.spec.ts
+#   npm run test:e2e:mock-instruments
 #   docker compose up -d gateway   # back to the real instruments backend
 services:
   gateway:
