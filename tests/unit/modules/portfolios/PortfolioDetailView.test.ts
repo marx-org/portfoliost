@@ -194,6 +194,7 @@ describe("PortfolioDetailView — §148 virtual detail is read-only", () => {
       "Transactions",
       "Performance",
       "Allocation",
+      "Correlation",
       "Risk Analysis",
       "Dividends",
       "Calendar",

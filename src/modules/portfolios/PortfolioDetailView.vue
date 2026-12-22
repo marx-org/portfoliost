@@ -33,6 +33,7 @@ const tabs = computed(() => [
   { name: "portfolio-transactions", label: t("portfolios.tabTransactions") },
   { name: "portfolio-performance", label: t("portfolios.tabPerformance") },
   { name: "portfolio-allocation", label: t("portfolios.tabAllocation") },
+  { name: "portfolio-correlation", label: t("portfolios.tabCorrelation") },
   { name: "portfolio-risk-analysis", label: t("portfolios.tabRiskAnalysis") },
   { name: "portfolio-dividends", label: t("portfolios.tabDividends") },
   { name: "portfolio-calendar", label: t("portfolios.tabCalendar") },
