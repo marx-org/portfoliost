@@ -186,6 +186,11 @@ const router = createRouter({
               component: () => import("@/modules/portfolios/PortfolioAllocationTab.vue"),
             },
             {
+              path: "correlation",
+              name: "portfolio-correlation",
+              component: () => import("@/modules/portfolios/PortfolioCorrelationTab.vue"),
+            },
+            {
               path: "risk-analysis",
               name: "portfolio-risk-analysis",
               component: () => import("@/modules/portfolios/PortfolioRiskTab.vue"),
