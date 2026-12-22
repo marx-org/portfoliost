@@ -3,8 +3,14 @@ import { login } from "./helpers/login"
 
 // §230 — mock acceptance against the isolated mock-as-instruments compose
 // (docker-compose.mock.yml). Asserts real HTTP virtual data, not interception.
+//
+// Tagged @mock-instruments: these 6 specs only pass with the gateway pointed
+// at the mock upstreams. `npm run test:e2e` (scripts/e2e-all.mjs) runs them
+// in a second phase after switching the gateway, then restores the default
+// stack. Do not run them with a bare `npx playwright test` against the
+// default gateway — they fail there by design (#262).
 
-test("AAPL.US card serves the virtual review and price over HTTP", async ({ page }) => {
+test("AAPL.US card serves the virtual review and price over HTTP @mock-instruments", async ({ page }) => {
   await login(page)
   await page.goto("/en/research/AAPL.US/dividends/snapshot")
   await expect(page.getByText("Virtual Research Desk")).toBeVisible({ timeout: 15000 })
@@ -12,7 +18,7 @@ test("AAPL.US card serves the virtual review and price over HTTP", async ({ page
   await expect(page.getByText("Not reviewed")).toHaveCount(0)
 })
 
-test("SNT.WA is a EUR semiannual payer with a changed review", async ({ page }) => {
+test("SNT.WA is a EUR semiannual payer with a changed review @mock-instruments", async ({ page }) => {
   await login(page)
   await page.goto("/en/research/SNT.WA/dividends/snapshot")
   await expect(page.getByText(/50\.00/).first()).toBeVisible({ timeout: 15000 })
@@ -21,7 +27,7 @@ test("SNT.WA is a EUR semiannual payer with a changed review", async ({ page }) 
   await expect(page.getByText("Safe").first()).toBeVisible({ timeout: 15000 })
 })
 
-test("AMD.US shows a stale review and analyst/Weiss disagreement", async ({ page }) => {
+test("AMD.US shows a stale review and analyst/Weiss disagreement @mock-instruments", async ({ page }) => {
   await login(page)
   await page.goto("/en/research/AMD.US/dividends/snapshot")
   await expect(page.getByText(/Review is \d+ days old/).first()).toBeVisible({ timeout: 15000 })
@@ -30,14 +36,14 @@ test("AMD.US shows a stale review and analyst/Weiss disagreement", async ({ page
   await expect(page.getByText("Undervalued").first()).toBeVisible({ timeout: 15000 })
 })
 
-test("financial overview renders six virtual charts and key figures", async ({ page }) => {
+test("financial overview renders six virtual charts and key figures @mock-instruments", async ({ page }) => {
   await login(page)
   await page.goto("/en/research/AAPL.US/dividends/financial-overview")
   await expect(page.locator('[data-testid^="fin-chart-"]')).toHaveCount(6, { timeout: 15000 })
   await expect(page.getByText("Revenue growth (5Y)")).toBeVisible()
 })
 
-test("archive paginates and filters the virtual analysis", async ({ page }) => {
+test("archive paginates and filters the virtual analysis @mock-instruments", async ({ page }) => {
   await login(page)
   await page.goto("/en/research/SNT.WA/dividends/all-analysis")
   await expect(page.locator('[data-testid="dividend-archive"] li')).toHaveCount(5, { timeout: 15000 })
@@ -47,7 +53,7 @@ test("archive paginates and filters the virtual analysis", async ({ page }) => {
   await expect(page.locator('[data-testid="dividend-archive"] li')).toHaveCount(3)
 })
 
-test("workbench scenario result is input-dependent", async ({ page }) => {
+test("workbench scenario result is input-dependent @mock-instruments", async ({ page }) => {
   await login(page)
   await page.goto("/en/research/AAPL.US/dividends/valuation")
   await page.getByRole("button", { name: "Valuation workbench" }).click()

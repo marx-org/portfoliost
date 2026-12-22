@@ -177,6 +177,16 @@ npm run test:stack -- real     # or: mock | any
 E2E runs against a **freshly recreated** stack for deterministic results (the
 mock is stateful): `docker compose down && docker compose up -d --build` first.
 
+`npm run test:e2e` runs the whole suite in two phases (`scripts/e2e-all.mjs`):
+first the default gateway (real instruments) for every spec except
+`@mock-instruments`, then the `docker-compose.mock.yml` gateway for the 6
+mock-acceptance specs in `research-dividend-mock.spec.ts`, then restores the
+default gateway. No single gateway configuration passes the suite — the mock
+specs need virtual mock data, the `@needs-backend` specs need real
+price-bars/FX/catalogue data — so a bare `npx playwright test` is never green
+(#262). Debug one phase with `npm run test:e2e:real` or, after switching the
+gateway by hand, `npm run test:e2e:mock-instruments`.
+
 All tests must pass before committing:
 
 ```sh
