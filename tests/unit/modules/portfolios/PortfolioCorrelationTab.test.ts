@@ -325,6 +325,60 @@ describe("Risk-parity weights panel (#324)", () => {
     expect(w.text()).toContain("Portfolio volatility:")
   })
 
+  it("tints the change cell by direction and scales the weight bars to the largest weight", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("NOISY", { marketValue: 3000, quantity: 30, currentPrice: 100 }),
+      position("CALM", { marketValue: 1000, quantity: 10, currentPrice: 100 }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) =>
+      ({ ...bars(symbol === "NOISY" ? DOUBLE : PATTERN), symbol }) as never,
+    )
+
+    const w = await mountTab()
+    await w.get('[data-testid="weights-total"]').setValue("2000")
+    await flushPromises()
+
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    // NOISY drops from 3000 to 666.67, CALM rises from 1000 to 1333.33.
+    expect(rows[0].findAll("td")[8].attributes("style")).toContain("239, 68, 68")
+    expect(rows[1].findAll("td")[8].attributes("style")).toContain("34, 197, 94")
+
+    // Largest weight is 75% (current NOISY), so its bar is full width and the
+    // target bars are scaled against it: 1/3 → 44.4%, 2/3 → 88.9%.
+    const widthOf = (el: { attributes: (name: string) => string | undefined }): number =>
+      Number((el.attributes("style") ?? "").match(/width: ([0-9.]+)%/)?.[1] ?? -1)
+    expect(widthOf(rows[0].find('[data-testid="weights-bar-current"]'))).toBeCloseTo(100, 3)
+    expect(widthOf(rows[0].find('[data-testid="weights-bar-target"]'))).toBeCloseTo(44.44, 2)
+    expect(widthOf(rows[1].find('[data-testid="weights-bar-target"]'))).toBeCloseTo(88.89, 2)
+  })
+
+  it("leaves a rounding-sized change untinted", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    // Equal weights and equal money: the change is exactly 0.
+    expect(rows[0].findAll("td")[8].attributes("style") ?? "").toBe("")
+  })
+
+  it("shades risk contribution only when the covariance is complete", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const complete = await mountTab()
+    expect(complete.get('[data-testid="portfolio-weights"]').findAll("tbody tr")[0].findAll("td")[4].attributes("style")).toContain("34, 197, 94")
+
+    vi.clearAllMocks()
+    mockedFx.getLatestRate.mockResolvedValue(null)
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) =>
+      symbol === "MSFT" ? ({ ...bars([0.01, -0.01, 0.02, 0.01]), symbol } as never) : ({ ...bars(PATTERN), symbol }) as never,
+    )
+    const incomplete = await mountTab()
+    expect(incomplete.get('[data-testid="portfolio-weights"]').findAll("tbody tr")[0].findAll("td")[4].attributes("style") ?? "").toBe("")
+  })
+
   it("labels the weights panel in Polish", async () => {
     mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
     mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
