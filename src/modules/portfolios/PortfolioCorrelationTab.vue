@@ -16,7 +16,7 @@ import { getPriceBars } from "@/api/instruments"
 import { getPortfolioPositions } from "@/api/portfolios"
 import { getLatestRate } from "@/api/fx"
 import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
-import { formatCurrency, formatDate, formatNumber, formatPercent, formatSignedCurrency } from "@/utils/format"
+import { formatCurrency, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedCurrency } from "@/utils/format"
 import { correlationMatrix, dailyReturns, type PricePoint } from "@/utils/correlation"
 import {
   annualizedStddev,
@@ -38,18 +38,23 @@ const matrix = ref<(number | null)[][]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
-/** Money per symbol, in the instrument's own currency: sum of its open lots. */
-const moneyBySymbol = ref(new Map<string, { amount: number; currency: string }>())
+/** Per symbol: money and shares in the instrument's own currency, from its open lots. */
+const holdingsBySymbol = ref(
+  new Map<string, { amount: number; shares: number; price: number; currency: string }>(),
+)
 /** Daily returns per symbol, the same series the matrix is built from. */
 const returnsBySymbol = ref(new Map<string, number[]>())
 
 interface WeightRow {
   symbol: string
+  shares: number
   money: number
   sigma: number
   current: number
   contribution: number | null
   target: number
+  targetShares: number
+  targetMoney: number
   delta: number
 }
 
@@ -59,6 +64,18 @@ const incompleteCorrelation = ref(false)
 const unconvertible = ref<string[]>([])
 const portfolioSigmaCurrent = ref<number | null>(null)
 const portfolioSigmaTarget = ref<number | null>(null)
+/** Current converted market value of the holdings; the default total. */
+const currentTotal = ref(0)
+/** Session-only override: the amount the user wants to allocate. */
+const totalInput = ref("")
+
+/** Blank, unparsable or negative input falls back to the actual portfolio value. */
+function effectiveTotal(): number {
+  const raw = totalInput.value.trim()
+  if (!raw) return currentTotal.value
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : currentTotal.value
+}
 
 function windowDates(): { from: string; to: string } {
   const to = new Date().toISOString().slice(0, 10)
@@ -89,10 +106,10 @@ async function computeWeights(): Promise<void> {
   const target = (displayCurrency.value || "").toUpperCase()
   const rates = new Map<string, number | null>()
 
-  const rows: { symbol: string; money: number; sigma: number }[] = []
+  const rows: { symbol: string; money: number; shares: number; price: number; sigma: number }[] = []
   unconvertible.value = []
   for (const symbol of symbols.value) {
-    const entry = moneyBySymbol.value.get(symbol)
+    const entry = holdingsBySymbol.value.get(symbol)
     const returns = returnsBySymbol.value.get(symbol) ?? []
     const sigma = annualizedStddev(returns)
     if (!entry || sigma === null || sigma <= 0) continue
@@ -106,11 +123,12 @@ async function computeWeights(): Promise<void> {
       unconvertible.value.push(symbol)
       continue
     }
-    rows.push({ symbol, money: entry.amount * rate, sigma })
+    rows.push({ symbol, money: entry.amount * rate, shares: entry.shares, price: entry.price * rate, sigma })
   }
 
   if (rows.length < 2) {
     weights.value = []
+    currentTotal.value = 0
     portfolioSigmaCurrent.value = null
     portfolioSigmaTarget.value = null
     return
@@ -122,20 +140,28 @@ async function computeWeights(): Promise<void> {
   const cov = covarianceMatrix(correlation, sigmas)
   incompleteCorrelation.value = cov === null
 
-  const total = rows.reduce((sum, r) => sum + r.money, 0)
-  const current = rows.map((r) => (total > 0 ? r.money / total : 0))
+  currentTotal.value = rows.reduce((sum, r) => sum + r.money, 0)
+  const current = rows.map((r) => (currentTotal.value > 0 ? r.money / currentTotal.value : 0))
   const targetWeights = cov ? riskParityWeights(cov, current) : inverseVolatilityWeights(sigmas)
   const contributions = cov ? riskContributions(current, cov) : null
+  const total = effectiveTotal()
 
-  weights.value = rows.map((r, i) => ({
-    symbol: r.symbol,
-    money: r.money,
-    sigma: r.sigma,
-    current: current[i],
-    contribution: contributions ? contributions[i] : null,
-    target: targetWeights[i],
-    delta: (targetWeights[i] - current[i]) * total,
-  }))
+  weights.value = rows.map((r, i) => {
+    const targetMoney = targetWeights[i] * total
+    return {
+      symbol: r.symbol,
+      shares: r.shares,
+      money: r.money,
+      sigma: r.sigma,
+      current: current[i],
+      contribution: contributions ? contributions[i] : null,
+      target: targetWeights[i],
+      // A price of 0 means no quoted price: never divide by it to invent shares.
+      targetShares: r.price > 0 ? targetMoney / r.price : 0,
+      targetMoney,
+      delta: targetMoney - r.money,
+    }
+  })
   portfolioSigmaCurrent.value = cov ? Math.sqrt(Math.max(portfolioVariance(current, cov), 0)) : null
   portfolioSigmaTarget.value = cov ? Math.sqrt(Math.max(portfolioVariance(targetWeights, cov), 0)) : null
   weightsReady.value = true
@@ -151,11 +177,17 @@ onMounted(async () => {
       if (!seen.has(p.symbol)) {
         seen.add(p.symbol)
         symbols.value.push(p.symbol)
-        moneyBySymbol.value.set(p.symbol, { amount: 0, currency: (p.instrumentCurrency || "").toUpperCase() })
+        holdingsBySymbol.value.set(p.symbol, {
+          amount: 0,
+          shares: 0,
+          price: p.currentPrice ?? 0,
+          currency: (p.instrumentCurrency || "").toUpperCase(),
+        })
       }
-      const money = moneyBySymbol.value.get(p.symbol)!
-      if (!(p.instrumentCurrency || "").toUpperCase()) money.currency = (p.purchaseCurrency || "").toUpperCase()
-      money.amount += p.marketValue ?? 0
+      const holding = holdingsBySymbol.value.get(p.symbol)!
+      if (!(p.instrumentCurrency || "").toUpperCase()) holding.currency = (p.purchaseCurrency || "").toUpperCase()
+      holding.amount += p.marketValue ?? 0
+      holding.shares += p.quantity
     }
     if (symbols.value.length < 2) return
 
@@ -188,6 +220,12 @@ onMounted(async () => {
 
 watch(displayCurrency, () => {
   if (symbols.value.length >= 2 && matrix.value.length) void computeWeights()
+})
+
+// The total is UI-only: retyping it re-derives the target amounts and share
+// counts, never the weights themselves.
+watch(totalInput, () => {
+  if (weightsReady.value) void computeWeights()
 })
 
 const windowLabel = computed(() => {
@@ -250,27 +288,45 @@ function cellStyle(value: number | null): Record<string, string> {
 
     <div v-if="weightsReady" class="card p-6">
       <h3 class="mb-1 text-base font-semibold">{{ t("portfolios.weightsTitle") }}</h3>
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <label class="text-sm text-muted" for="weights-total">{{ t("portfolios.weightsTotalLabel") }}</label>
+        <input
+          id="weights-total"
+          data-testid="weights-total"
+          type="number"
+          class="input w-40 text-sm"
+          :value="totalInput"
+          @input="totalInput = ($event.target as HTMLInputElement).value"
+        />
+        <span class="text-sm text-muted">{{ formatCurrency(currentTotal, displayCurrency) }}</span>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-sm" data-testid="portfolio-weights">
           <thead>
             <tr>
               <th scope="col" class="border border-border p-2 text-left font-medium">{{ t("portfolios.weightsColInstrument") }}</th>
+              <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColShares") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColMoney") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColSigma") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColCurrent") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColContribution") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColTarget") }}</th>
+              <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColTargetShares") }}</th>
+              <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColTargetAmount") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColDelta") }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in weights" :key="row.symbol">
               <th scope="row" class="border border-border p-2 text-left font-medium">{{ row.symbol }}</th>
+              <td class="border border-border p-2 text-right tabular-nums">{{ formatQuantity(row.shares) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatCurrency(row.money, displayCurrency) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatPercent(row.sigma * 100, 2) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatPercent(row.current * 100, 1) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ row.contribution === null ? "—" : formatPercent(row.contribution * 100, 1) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatPercent(row.target * 100, 1) }}</td>
+              <td class="border border-border p-2 text-right tabular-nums">{{ formatQuantity(row.targetShares) }}</td>
+              <td class="border border-border p-2 text-right tabular-nums">{{ formatCurrency(row.targetMoney, displayCurrency) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatSignedCurrency(row.delta, displayCurrency) }}</td>
             </tr>
           </tbody>
