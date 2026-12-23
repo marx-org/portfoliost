@@ -1,8 +1,10 @@
 import { flushPromises, mount } from "@vue/test-utils"
+import { createPinia } from "pinia"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import PortfolioCorrelationTab from "@/modules/portfolios/PortfolioCorrelationTab.vue"
 import * as instrumentsApi from "@/api/instruments"
 import * as portfoliosApi from "@/api/portfolios"
+import * as fxApi from "@/api/fx"
 import { i18n } from "@/i18n"
 
 vi.mock("vue-router", () => ({
@@ -20,8 +22,14 @@ vi.mock("@/api/instruments", async (importOriginal) => {
   return { ...actual, getPriceBars: vi.fn() }
 })
 
+vi.mock("@/api/fx", async (importOriginal) => {
+  const actual = await importOriginal<typeof fxApi>()
+  return { ...actual, getLatestRate: vi.fn() }
+})
+
 const mockedPortfolios = vi.mocked(portfoliosApi)
 const mockedInstruments = vi.mocked(instrumentsApi)
+const mockedFx = vi.mocked(fxApi)
 
 const DAY = 86_400_000
 // Inside the trailing 365 days, whatever "today" is when the suite runs.
@@ -43,20 +51,33 @@ function bars(returns: number[], start = START) {
 }
 
 const PATTERN = Array.from({ length: 39 }, (_, i) => (i % 2 ? -0.01 : 0.02))
+const DOUBLE = PATTERN.map((r) => r * 2)
 
 function position(symbol: string, overrides: Record<string, unknown> = {}) {
-  return { id: `pos-${symbol}`, portfolioId: "p1", symbol, quantity: 10, isOpen: true, ...overrides } as never
+  return {
+    id: `pos-${symbol}`,
+    portfolioId: "p1",
+    symbol,
+    quantity: 10,
+    isOpen: true,
+    instrumentCurrency: "USD",
+    marketValue: 1000,
+    ...overrides,
+  } as never
 }
 
+// The tab reads the display-currency store, so it needs a Pinia instance at
+// mount time (the global setup only installs i18n).
 async function mountTab() {
-  const wrapper = mount(PortfolioCorrelationTab)
+  const wrapper = mount(PortfolioCorrelationTab, { global: { plugins: [i18n, createPinia()] } })
   await flushPromises()
   return wrapper
 }
 
-describe("PortfolioCorrelationTab (#320)", () => {
+describe("PortfolioCorrelationTab correlation matrix (#320)", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockedFx.getLatestRate.mockResolvedValue(null)
   })
   afterEach(() => {
     i18n.global.locale.value = "en"
@@ -70,7 +91,6 @@ describe("PortfolioCorrelationTab (#320)", () => {
     const table = w.get('[data-testid="portfolio-correlation"]')
     expect(table.text()).toContain("AAPL")
     expect(table.text()).toContain("MSFT")
-    // 2x2 matrix: two diagonal cells + two off-diagonal cells, all 1.00.
     expect(table.findAll("td").map((td) => td.text())).toEqual(["1.00", "1.00", "1.00", "1.00"])
     expect(mockedInstruments.getPriceBars).toHaveBeenCalledTimes(2)
   })
@@ -145,5 +165,98 @@ describe("PortfolioCorrelationTab (#320)", () => {
 
     const w = await mountTab()
     expect(w.text()).toContain("Korelacja portfela")
+  })
+})
+
+describe("Risk-parity weights panel (#324)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedFx.getLatestRate.mockResolvedValue(null)
+  })
+  afterEach(() => {
+    i18n.global.locale.value = "en"
+  })
+
+  it("renders target weights that equalise risk contribution", async () => {
+    // σ_A = 2·σ_B and the returns are perfectly correlated: ERC ⇒ w ∝ 1/σ,
+    // i.e. 33.3% for the volatile leg and 66.7% for the calm one, regardless of
+    // the money split (75/25 here).
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("NOISY", { marketValue: 3000 }),
+      position("CALM", { marketValue: 1000 }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) =>
+      ({ ...bars(symbol === "NOISY" ? DOUBLE : PATTERN), symbol }) as never,
+    )
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    expect(rows.length).toBe(2)
+    // Columns: money, σ, current, contribution, target, change.
+    expect(rows[0].findAll("td")[2].text()).toBe("75.0%")
+    expect(rows[0].findAll("td")[4].text()).toBe("33.3%")
+    expect(rows[1].findAll("td")[4].text()).toBe("66.7%")
+    // At 75/25 with ρ = 1 the volatile leg carries 6/7 of the risk.
+    expect(rows[0].findAll("td")[3].text()).toBe("85.7%")
+  })
+
+  it("falls back to inverse-volatility weights when a pair lacks correlation", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) =>
+      symbol === "MSFT" ? ({ ...bars([0.01, -0.01, 0.02, 0.01]), symbol } as never) : ({ ...bars(PATTERN), symbol } as never),
+    )
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    expect(rows[0].findAll("td")[3].text()).toBe("—")
+    expect(w.text()).toContain("Correlation is incomplete")
+  })
+
+  it("converts money to the display currency before weighting", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("AAPL", { marketValue: 1000, instrumentCurrency: "USD" }),
+      position("SNT.WA", { marketValue: 4000, instrumentCurrency: "PLN" }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+    mockedFx.getLatestRate.mockResolvedValue({ rate: 0.25, asOf: "2026-12-01" })
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    // 1000 USD vs 4000 PLN × 0.25 = 1000 USD → equal money, equal weights.
+    expect(rows[1].findAll("td")[0].text()).toBe("$1,000.00")
+    expect(rows[0].findAll("td")[2].text()).toBe("50.0%")
+    expect(rows[1].findAll("td")[2].text()).toBe("50.0%")
+  })
+
+  it("names a symbol whose rate cannot be resolved instead of summing foreign money", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("AAPL", { marketValue: 1000 }),
+      position("MSFT", { marketValue: 1000 }),
+      position("SNT.WA", { marketValue: 4000, instrumentCurrency: "PLN" }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+    mockedFx.getLatestRate.mockResolvedValue(null)
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    expect(rows.length).toBe(2)
+    expect(w.text()).toContain("SNT.WA are not weighted")
+  })
+
+  it("shows portfolio volatility at current vs target weights", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const w = await mountTab()
+    expect(w.text()).toContain("Portfolio volatility:")
+  })
+
+  it("labels the weights panel in Polish", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+    i18n.global.locale.value = "pl"
+
+    const w = await mountTab()
+    expect(w.text()).toContain("Wagi parity ryzyka")
   })
 })
