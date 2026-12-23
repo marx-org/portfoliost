@@ -64,6 +64,8 @@ const incompleteCorrelation = ref(false)
 const unconvertible = ref<string[]>([])
 const portfolioSigmaCurrent = ref<number | null>(null)
 const portfolioSigmaTarget = ref<number | null>(null)
+/** Largest weight in the panel, the scale for the current/target bars. */
+const maxWeight = ref(0)
 /** Current converted market value of the holdings; the default total. */
 const currentTotal = ref(0)
 /** Session-only override: the amount the user wants to allocate. */
@@ -145,6 +147,7 @@ async function computeWeights(): Promise<void> {
   const targetWeights = cov ? riskParityWeights(cov, current) : inverseVolatilityWeights(sigmas)
   const contributions = cov ? riskContributions(current, cov) : null
   const total = effectiveTotal()
+  maxWeight.value = Math.max(...current, ...targetWeights, 0)
 
   weights.value = rows.map((r, i) => {
     const targetMoney = targetWeights[i] * total
@@ -247,6 +250,27 @@ function cellStyle(value: number | null): Record<string, string> {
   return { backgroundColor: value >= 0 ? `rgba(34, 197, 94, ${alpha})` : `rgba(239, 68, 68, ${alpha})` }
 }
 
+/** Bars are scaled to the largest weight on the panel, not to 100%. */
+function barWidth(weight: number): string {
+  if (maxWeight.value <= 0) return "0%"
+  return `${Math.max(0, Math.min(100, (weight / maxWeight.value) * 100))}%`
+}
+
+/**
+ * A change smaller than 0.5% of the total is rounding noise, not a rebalance,
+ * so it gets no tint. rgba backgrounds read on both themes.
+ */
+function changeStyle(change: number): Record<string, string> {
+  const threshold = effectiveTotal() * 0.005
+  if (Math.abs(change) < threshold) return {}
+  return { backgroundColor: change > 0 ? "rgba(34, 197, 94, 0.18)" : "rgba(239, 68, 68, 0.18)" }
+}
+
+function contributionStyle(share: number | null): Record<string, string> {
+  if (share === null) return {}
+  return { backgroundColor: `rgba(34, 197, 94, ${0.10 + 0.4 * share})` }
+}
+
 
 </script>
 
@@ -323,11 +347,25 @@ function cellStyle(value: number | null): Record<string, string> {
               <td class="border border-border p-2 text-right tabular-nums">{{ formatCurrency(row.money, displayCurrency) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatPercent(row.sigma * 100, 2) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatPercent(row.current * 100, 1) }}</td>
-              <td class="border border-border p-2 text-right tabular-nums">{{ row.contribution === null ? "—" : formatPercent(row.contribution * 100, 1) }}</td>
-              <td class="border border-border p-2 text-right tabular-nums">{{ formatPercent(row.target * 100, 1) }}</td>
+              <td class="border border-border p-2 text-right tabular-nums" :style="contributionStyle(row.contribution)">
+                {{ row.contribution === null ? "—" : formatPercent(row.contribution * 100, 1) }}
+                <span
+                  data-testid="weights-bar-current"
+                  class="block mt-1 h-1.5 rounded bg-slate-400 dark:bg-slate-500"
+                  :style="{ width: barWidth(row.current) }"
+                ></span>
+              </td>
+              <td class="border border-border p-2 text-right tabular-nums">
+                {{ formatPercent(row.target * 100, 1) }}
+                <span
+                  data-testid="weights-bar-target"
+                  class="block mt-1 h-1.5 rounded bg-emerald-600 dark:bg-emerald-500"
+                  :style="{ width: barWidth(row.target) }"
+                ></span>
+              </td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatQuantity(row.targetShares) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatCurrency(row.targetMoney, displayCurrency) }}</td>
-              <td class="border border-border p-2 text-right tabular-nums">{{ formatSignedCurrency(row.delta, displayCurrency) }}</td>
+              <td class="border border-border p-2 text-right tabular-nums" :style="changeStyle(row.delta)">{{ formatSignedCurrency(row.delta, displayCurrency) }}</td>
             </tr>
           </tbody>
         </table>
