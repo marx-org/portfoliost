@@ -192,12 +192,13 @@ describe("Risk-parity weights panel (#324)", () => {
     const w = await mountTab()
     const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
     expect(rows.length).toBe(2)
-    // Columns: money, σ, current, contribution, target, change.
-    expect(rows[0].findAll("td")[2].text()).toBe("75.0%")
-    expect(rows[0].findAll("td")[4].text()).toBe("33.3%")
-    expect(rows[1].findAll("td")[4].text()).toBe("66.7%")
+    // Columns: shares, money, σ, current, contribution, target, target shares,
+    // target amount, change.
+    expect(rows[0].findAll("td")[3].text()).toBe("75.0%")
+    expect(rows[0].findAll("td")[5].text()).toBe("33.3%")
+    expect(rows[1].findAll("td")[5].text()).toBe("66.7%")
     // At 75/25 with ρ = 1 the volatile leg carries 6/7 of the risk.
-    expect(rows[0].findAll("td")[3].text()).toBe("85.7%")
+    expect(rows[0].findAll("td")[4].text()).toBe("85.7%")
   })
 
   it("falls back to inverse-volatility weights when a pair lacks correlation", async () => {
@@ -208,7 +209,7 @@ describe("Risk-parity weights panel (#324)", () => {
 
     const w = await mountTab()
     const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
-    expect(rows[0].findAll("td")[3].text()).toBe("—")
+    expect(rows[0].findAll("td")[4].text()).toBe("—")
     expect(w.text()).toContain("Correlation is incomplete")
   })
 
@@ -223,9 +224,82 @@ describe("Risk-parity weights panel (#324)", () => {
     const w = await mountTab()
     const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
     // 1000 USD vs 4000 PLN × 0.25 = 1000 USD → equal money, equal weights.
-    expect(rows[1].findAll("td")[0].text()).toBe("$1,000.00")
-    expect(rows[0].findAll("td")[2].text()).toBe("50.0%")
-    expect(rows[1].findAll("td")[2].text()).toBe("50.0%")
+    expect(rows[1].findAll("td")[1].text()).toBe("$1,000.00")
+    expect(rows[0].findAll("td")[3].text()).toBe("50.0%")
+    expect(rows[1].findAll("td")[3].text()).toBe("50.0%")
+  })
+
+  it("defaults the total to the converted portfolio value", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("AAPL", { marketValue: 1000 }),
+      position("MSFT", { marketValue: 3000 }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const w = await mountTab()
+    const total = w.find('[data-testid="weights-total"]').attributes("value")
+    expect(total).toBe("")
+    expect(w.text()).toContain("$4,000.00")
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    const targetAmounts = rows.map((r) => Number(r.findAll("td")[7].text().replace(/[^0-9.]/g, "")))
+    expect(Math.abs(targetAmounts.reduce((sum, v) => sum + v, 0) - 4000)).toBeLessThan(1)
+  })
+
+  it("re-computes target amounts, shares and change when the total is overridden", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("NOISY", { marketValue: 3000, quantity: 10, currentPrice: 300 }),
+      position("CALM", { marketValue: 1000, quantity: 10, currentPrice: 100 }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) =>
+      ({ ...bars(symbol === "NOISY" ? DOUBLE : PATTERN), symbol }) as never,
+    )
+
+    const w = await mountTab()
+    const before = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    expect(before[0].findAll("td")[5].text()).toBe("33.3%")
+
+    await w.get('[data-testid="weights-total"]').setValue("12000")
+    await flushPromises()
+
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    // Weights are unchanged; the money and share figures follow the typed total.
+    expect(rows[0].findAll("td")[5].text()).toBe("33.3%")
+    expect(rows[0].findAll("td")[7].text()).toBe("$4,000.00")
+    expect(rows[0].findAll("td")[6].text()).toBe("13.33333333") // 4000 / 300
+    expect(rows[1].findAll("td")[7].text()).toBe("$8,000.00")
+    expect(rows[1].findAll("td")[8].text()).toBe("+$7,000.00")
+  })
+
+  it("shows fractional share counts as they are", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("AAPL", { marketValue: 500, quantity: 2.5, currentPrice: 200 }),
+      position("MSFT", { marketValue: 500, quantity: 10, currentPrice: 50 }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    expect(rows[0].findAll("td")[0].text()).toBe("2.5")
+    expect(rows[0].findAll("td")[6].text()).toBe("2.5") // 1000 total × 50% / 200
+  })
+
+  it("falls back to the current total for a blank or negative input", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const w = await mountTab()
+    const input = w.get('[data-testid="weights-total"]')
+    await input.setValue("-500")
+    await flushPromises()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    const amounts = rows.map((r) => Number(r.findAll("td")[7].text().replace(/[^0-9.]/g, "")))
+    expect(Math.abs(amounts.reduce((sum, v) => sum + v, 0) - 2000)).toBeLessThan(1)
+
+    await input.setValue("")
+    await flushPromises()
+    const reset = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    const resetAmounts = reset.map((r) => Number(r.findAll("td")[7].text().replace(/[^0-9.]/g, "")))
+    expect(Math.abs(resetAmounts.reduce((sum, v) => sum + v, 0) - 2000)).toBeLessThan(1)
   })
 
   it("names a symbol whose rate cannot be resolved instead of summing foreign money", async () => {
