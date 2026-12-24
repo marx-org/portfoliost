@@ -4271,6 +4271,16 @@ export interface components {
                 [key: string]: unknown;
             };
             displayCurrency: string;
+            /** @description averageCostBasis converted into displayCurrency (the owning portfolio's base currency); null when no rate resolves. */
+            convertedAverageCostBasis?: number | null;
+            /** @description totalCostBasis converted into displayCurrency (the owning portfolio's base currency); null when no rate resolves. */
+            convertedTotalCostBasis?: number | null;
+            /** @description currentPrice converted into displayCurrency (the owning portfolio's base currency); null when no rate resolves. */
+            convertedCurrentPrice?: number | null;
+            /** @description marketValue converted into displayCurrency (the owning portfolio's base currency); null when no rate resolves. */
+            convertedMarketValue?: number | null;
+            /** @description unrealizedGainLoss converted into displayCurrency (the owning portfolio's base currency); null when no rate resolves. */
+            convertedUnrealizedGainLoss?: number | null;
             /** @description Portfolio name for consolidated rows; null on the per-portfolio route, where the route already supplies this context. */
             portfolioName?: string | null;
             logo?: string | null;
