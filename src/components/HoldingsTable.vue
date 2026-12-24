@@ -453,27 +453,23 @@ function baseAmount(p: Position, converted: number | null | undefined, native: n
  *  group subtotals compare and sum — never the raw magnitudes.
  *
  *  The `converted*` fields ride on the wire (wallets `positionWire`,
- *  §48.6e B2) but are not yet on the contract's `Position` schema, so they
- *  are read through `posConverted` — the same untyped access the row cells
- *  used before #307/#308. */
-function posConverted(p: Position, field: string): number | null | undefined {
-  return (p as Record<string, unknown>)[field] as number | null | undefined
-}
-
+ *  §48.6e B2) and are declared on the contract's `Position` schema since
+ *  portfoliost-contracts #81, so they are read typed — the untyped
+ *  `posConverted` cast they used to go through is gone. */
 function marketValueInDisplay(p: Position): number | null {
-  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedMarketValue"), p.marketValue))
+  return toDisplayIn(p.displayCurrency, baseAmount(p, p.convertedMarketValue, p.marketValue))
 }
 function unrealizedInDisplay(p: Position): number | null {
-  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedUnrealizedGainLoss"), p.unrealizedGainLoss))
+  return toDisplayIn(p.displayCurrency, baseAmount(p, p.convertedUnrealizedGainLoss, p.unrealizedGainLoss))
 }
 function averageCostInDisplay(p: Position): number | null {
-  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedAverageCostBasis"), p.averageCostBasis))
+  return toDisplayIn(p.displayCurrency, baseAmount(p, p.convertedAverageCostBasis, p.averageCostBasis))
 }
 function currentPriceInDisplay(p: Position): number | null {
-  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedCurrentPrice"), p.currentPrice))
+  return toDisplayIn(p.displayCurrency, baseAmount(p, p.convertedCurrentPrice, p.currentPrice))
 }
 function totalCostInDisplay(p: Position): number | null {
-  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedTotalCostBasis"), p.totalCostBasis))
+  return toDisplayIn(p.displayCurrency, baseAmount(p, p.convertedTotalCostBasis, p.totalCostBasis))
 }
 
 // #308 — the sort/totals variants add the UNPRICED rule: a row with neither a
@@ -483,12 +479,12 @@ function totalCostInDisplay(p: Position): number | null {
 // "—". A row that HAS a native amount but no base amount stays UNKNOWN
 // (null): last in sorts, blanks the total — never its raw magnitude.
 function marketValueForTotals(p: Position): number | null {
-  return posConverted(p, "convertedMarketValue") == null && p.marketValue == null
+  return p.convertedMarketValue == null && p.marketValue == null
     ? 0
     : marketValueInDisplay(p)
 }
 function unrealizedForTotals(p: Position): number | null {
-  return posConverted(p, "convertedUnrealizedGainLoss") == null && p.unrealizedGainLoss == null
+  return p.convertedUnrealizedGainLoss == null && p.unrealizedGainLoss == null
     ? 0
     : unrealizedInDisplay(p)
 }
