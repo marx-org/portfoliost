@@ -86,6 +86,7 @@ test("locale=pl formats numbers the Polish way", async ({ page }) => {
 test("locale=pl labels the edited transaction's price with its currency", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("portfoliost_locale", "pl"))
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await page.getByRole("navigation", { name: "Zakładki portfela" }).getByRole("link", { name: "Transakcje" }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/transactions/)

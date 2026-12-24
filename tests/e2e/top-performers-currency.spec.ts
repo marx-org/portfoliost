@@ -9,6 +9,7 @@ import { login } from "./helpers/login"
 
 test("top performers show P/L in the instrument currency (PLN position)", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await page.getByRole("navigation", { name: "Portfolio tabs" }).getByRole("link", { name: "Performance" }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/performance/)

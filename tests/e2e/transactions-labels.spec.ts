@@ -169,6 +169,7 @@ test.describe.serial("transactions labels picker placement (57.1)", () => {
 
   test("portfolio transactions tab: picker opens next to the row too", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const pid = new URL(page.url()).pathname.split("/")[3]

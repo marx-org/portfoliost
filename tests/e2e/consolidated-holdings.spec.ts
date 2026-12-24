@@ -61,10 +61,10 @@ async function seedPortfolios(request: APIRequestContext, headers: Record<string
     expect(res.status(), `create ${name}: ${await res.text()}`).toBeLessThan(300)
     return String((await res.json() as { id: unknown }).id)
   }
-  const buy = async (pid: string, symbol: string, quantity: number, price: number) => {
+  const buy = async (pid: string, symbol: string, quantity: number, price: number, assetType = "STOCK") => {
     const res = await request.post(`${GATEWAY}/api/portfolios/${pid}/transactions`, {
       headers,
-      data: { type: "BUY", symbol, quantity, price, currency: "USD" },
+      data: { type: "BUY", symbol, quantity, price, currency: "USD", assetType },
     })
     expect(res.status(), `BUY ${symbol}: ${await res.text()}`).toBe(201)
   }
@@ -73,6 +73,8 @@ async function seedPortfolios(request: APIRequestContext, headers: Record<string
   await buy(a, "AAPL", 5, 100)
   await buy(a, "MSFT", 3, 200)
   await buy(b, "AAPL", 2, 150)
+  // A second asset type makes the assetType grouping assertion non-trivial.
+  await buy(b, "SPY", 1, 100, "ETF")
   return { a, b }
 }
 

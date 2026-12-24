@@ -65,3 +65,29 @@ test("restore failure exits 1 even when both phases pass", async () => {
   const h = harness({ restoreCode: 1 })
   assert.equal(await runE2eAll(h), 1)
 })
+
+test("per-spec mode resets before every real spec file", async () => {
+  const calls = []
+  const run = async (cmd, args) => {
+    calls.push([cmd, ...args])
+    return 0
+  }
+  const reset = async () => {
+    calls.push(["reset"])
+    return 0
+  }
+  const code = await runE2eAll({
+    run,
+    waitForGateway: async () => {},
+    log: () => {},
+    specFiles: ["tests/e2e/a.spec.ts", "tests/e2e/b.spec.ts"],
+    reset,
+  })
+  assert.equal(code, 0)
+  assert.deepEqual(calls.slice(0, 4), [
+    ["reset"],
+    ["npx", "playwright", "test", "--grep-invert", "@mock-instruments", "tests/e2e/a.spec.ts"],
+    ["reset"],
+    ["npx", "playwright", "test", "--grep-invert", "@mock-instruments", "tests/e2e/b.spec.ts"],
+  ])
+})

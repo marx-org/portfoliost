@@ -18,7 +18,9 @@ test("Correlation tab follows Allocation and renders the matrix", async ({ page 
   await login(page)
   await page.goto(`/en/portfolios/${TOP10}/allocation`)
 
-  const tabLinks = page.locator("nav[aria-label='Portfolio tabs'] a")
+  const tabs = page.getByRole("navigation", { name: "Portfolio tabs" })
+  await expect(tabs).toBeVisible()
+  const tabLinks = tabs.locator("a")
   const labels = await tabLinks.allTextContents()
   expect(labels.indexOf("Allocation")).toBeGreaterThanOrEqual(0)
   expect(labels.indexOf("Correlation")).toBe(labels.indexOf("Allocation") + 1)

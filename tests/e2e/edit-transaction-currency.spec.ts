@@ -11,12 +11,13 @@ import { login } from "./helpers/login"
  */
 test("edit-transaction label carries the currency and an empty fee currency saves cleanly", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
   await page.getByRole("navigation", { name: "Portfolio tabs" }).getByRole("link", { name: "Transactions" }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/transactions/)
 
-  const row = page.locator("tbody tr").first()
+  const row = page.locator("tbody tr").filter({ hasText: "PLTR" }).first()
   await row.getByRole("button", { name: "Edit" }).click()
 
   const dialog = page.getByRole("dialog", { name: "Edit transaction" })

@@ -385,6 +385,32 @@ describe("Risk-parity weights panel (#324)", () => {
     i18n.global.locale.value = "pl"
 
     const w = await mountTab()
-    expect(w.text()).toContain("Wagi parity ryzyka")
+    const text = w.text()
+    const expected = [
+      "−1 (ruchy przeciwne) do +1 (ruchy zgodne)",
+      "Wagi parytetu ryzyka",
+      "Liczba akcji",
+      "σ (roczne)",
+      "Waga docelowa",
+      "Docelowa liczba akcji",
+      "Kwota docelowa",
+      "przy wagach parytetu ryzyka",
+    ]
+    for (const label of expected) expect(text).toContain(label)
+    expect(text).not.toContain("parity")
+    expect(text).not.toContain("target")
+    expect(text).not.toContain("annualizowana")
+  })
+
+  it("uses Polish terminology in the incomplete-correlation note", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) =>
+      symbol === "MSFT" ? ({ ...bars([0.01, -0.01, 0.02, 0.01]), symbol } as never) : ({ ...bars(PATTERN), symbol } as never),
+    )
+    i18n.global.locale.value = "pl"
+
+    const w = await mountTab()
+    expect(w.text()).toContain("wagi docelowe opierają się wyłącznie na odwrotności zmienności")
+    expect(w.text()).not.toContain("targetowe")
   })
 })

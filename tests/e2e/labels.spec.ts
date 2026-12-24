@@ -39,6 +39,7 @@ test.describe.serial("labels (D65-D71)", () => {
   test("create a label via LabelManager", async ({ page, request }) => {
     await removeTestLabels(request)
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -63,6 +64,7 @@ test.describe.serial("labels (D65-D71)", () => {
 
   test("assign label to a position and verify badge in holdings row @needs-backend", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -96,6 +98,7 @@ test.describe.serial("labels (D65-D71)", () => {
 
   test("filter by label in holdings shows only labelled positions", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
