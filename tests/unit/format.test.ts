@@ -9,6 +9,7 @@ import {
   formatPercent,
   formatQuantity,
   formatSignedCurrency,
+  formatSignedQuantity,
 } from "@/utils/format"
 import { i18n } from "@/i18n"
 
@@ -90,6 +91,17 @@ describe("format", () => {
     expect(formatSignedCurrency(-5, "USD")).toBe("-$5.00")
   })
 
+  // #310 — the change-in-shares column: explicit + for a buy, locale minus for
+  // a sell, same fraction-digit trimming as formatQuantity.
+  it("formats signed quantities", () => {
+    expect(formatSignedQuantity(3.33333333)).toBe("+3.33333333")
+    expect(formatSignedQuantity(-23.33333333)).toBe("-23.33333333")
+    expect(formatSignedQuantity(10)).toBe("+10")
+    expect(formatSignedQuantity(0)).toBe("0")
+    expect(formatSignedQuantity(null)).toBe("—")
+    expect(formatSignedQuantity(NaN)).toBe("—")
+  })
+
   it("formats compact numbers", () => {
     expect(formatCompact(109984.34)).toBe("109.98K")
     expect(formatCompact(1500000000)).toBe("1.5B")
@@ -116,6 +128,7 @@ describe("format", () => {
         expect(formatCurrency(1234.5, "PLN")).toBe("1234,50\u00A0zł")
         expect(formatCurrency(1234.5, "USD")).toBe("1234,50\u00A0USD")
         expect(formatPercent(12.13)).toBe("12,13%")
+        expect(formatSignedQuantity(1.5)).toBe("+1,5")
         expect(formatCompact(109984.34)).toBe("109,98\u00A0tys.")
         expect(formatDate("2026-08-01T12:00:00.000Z")).toBe("1 sie 2026")
       } finally {

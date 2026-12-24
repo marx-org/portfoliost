@@ -16,7 +16,7 @@ import { getPriceBars } from "@/api/instruments"
 import { getPortfolioPositions } from "@/api/portfolios"
 import { getLatestRate } from "@/api/fx"
 import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
-import { formatCurrency, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedCurrency } from "@/utils/format"
+import { formatCurrency, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedCurrency, formatSignedQuantity } from "@/utils/format"
 import { correlationMatrix, dailyReturns, type PricePoint } from "@/utils/correlation"
 import {
   annualizedStddev,
@@ -56,6 +56,9 @@ interface WeightRow {
   targetShares: number
   targetMoney: number
   delta: number
+  /** Change in stock number towards the target; null when the symbol has no
+   * quoted price, where the target share count is 0 by design. */
+  sharesDelta: number | null
 }
 
 const weights = ref<WeightRow[]>([])
@@ -151,6 +154,8 @@ async function computeWeights(): Promise<void> {
 
   weights.value = rows.map((r, i) => {
     const targetMoney = targetWeights[i] * total
+    // A price of 0 means no quoted price: never divide by it to invent shares.
+    const targetShares = r.price > 0 ? targetMoney / r.price : 0
     return {
       symbol: r.symbol,
       shares: r.shares,
@@ -159,10 +164,12 @@ async function computeWeights(): Promise<void> {
       current: current[i],
       contribution: contributions ? contributions[i] : null,
       target: targetWeights[i],
-      // A price of 0 means no quoted price: never divide by it to invent shares.
-      targetShares: r.price > 0 ? targetMoney / r.price : 0,
+      targetShares,
       targetMoney,
       delta: targetMoney - r.money,
+      // Without a quoted price the target share count is 0 by design, so the
+      // change in shares is unknown rather than "sell everything" (#310).
+      sharesDelta: r.price > 0 ? targetShares - r.shares : null,
     }
   })
   portfolioSigmaCurrent.value = cov ? Math.sqrt(Math.max(portfolioVariance(current, cov), 0)) : null
@@ -257,12 +264,13 @@ function barWidth(weight: number): string {
 }
 
 /**
- * A change smaller than 0.5% of the total is rounding noise, not a rebalance,
- * so it gets no tint. rgba backgrounds read on both themes.
+ * Colour for the change-in-shares column (#310): green means buy, red means
+ * sell. A change that rounds to zero at the 8 fraction digits
+ * `formatQuantity` shows gets no tint — a tinted "0" is noise. Unknown (no
+ * quoted price) is untinted too. rgba backgrounds read on both themes.
  */
-function changeStyle(change: number): Record<string, string> {
-  const threshold = effectiveTotal() * 0.005
-  if (Math.abs(change) < threshold) return {}
+function sharesChangeStyle(change: number | null): Record<string, string> {
+  if (change === null || Math.round(change * 1e8) === 0) return {}
   return { backgroundColor: change > 0 ? "rgba(34, 197, 94, 0.18)" : "rgba(239, 68, 68, 0.18)" }
 }
 
@@ -338,6 +346,7 @@ function contributionStyle(share: number | null): Record<string, string> {
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColTargetShares") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColTargetAmount") }}</th>
               <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColDelta") }}</th>
+              <th scope="col" class="border border-border p-2 text-right font-medium">{{ t("portfolios.weightsColSharesChange") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -365,7 +374,10 @@ function contributionStyle(share: number | null): Record<string, string> {
               </td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatQuantity(row.targetShares) }}</td>
               <td class="border border-border p-2 text-right tabular-nums">{{ formatCurrency(row.targetMoney, displayCurrency) }}</td>
-              <td class="border border-border p-2 text-right tabular-nums" :style="changeStyle(row.delta)">{{ formatSignedCurrency(row.delta, displayCurrency) }}</td>
+              <td class="border border-border p-2 text-right tabular-nums">{{ formatSignedCurrency(row.delta, displayCurrency) }}</td>
+              <td class="border border-border p-2 text-right tabular-nums" :style="sharesChangeStyle(row.sharesDelta)">
+                {{ row.sharesDelta === null ? "—" : formatSignedQuantity(row.sharesDelta) }}
+              </td>
             </tr>
           </tbody>
         </table>

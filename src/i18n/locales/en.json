@@ -534,6 +534,7 @@
     "weightsColTargetShares": "Target shares",
     "weightsColTargetAmount": "Target amount",
     "weightsColDelta": "Change",
+    "weightsColSharesChange": "Change (shares)",
     "weightsIncompleteNote": "Correlation is incomplete for some pairs (fewer than 30 overlapping days), so target weights use inverse volatility (1/σ) only.",
     "weightsUnconvertibleNote": "{symbols} are not weighted: their value could not be converted to {currency}.",
     "weightsFooter": "Portfolio volatility: {current} at current weights, {target} at risk-parity weights.",
