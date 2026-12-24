@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import { usePortfolioStore } from "@/stores/portfolios"
 import { useDisplayCurrencyStore } from "@/stores/displayCurrency"
-import { useDisplayConversion } from "@/composables/useDisplayConversion"
+import { useMultiDisplayConversion } from "@/composables/useMultiDisplayConversion"
 import { storeToRefs } from "pinia"
 import { removePortfolioPosition, getPortfolioTransactions } from "@/api/portfolios"
 import { formatAmount, formatDate, formatNumber, formatPercent, formatQuantity, formatSignedAmount, MONEY_MASK } from "@/utils/format"
@@ -172,12 +172,16 @@ const groups = computed(() => {
 
 const colspan = computed(() => visibleColumns.value.length + 1 + (isGlobal.value ? 1 : 0))
 
-function groupTotal(items: Position[]): number {
-  return items.reduce((s, p) => s + (p.isOpen ? p.marketValue || 0 : 0), 0)
+// #308 — subtotals sum each row's amount CONVERTED to the display currency
+// (open rows only — retained history never inflates current holdings). A row
+// whose conversion is unknown makes the whole subtotal unknown ("—") rather
+// than a sum of mixed-currency magnitudes labelled with one currency.
+function groupTotal(items: Position[]): number | null {
+  return sumInDisplay(items.filter((p) => p.isOpen), marketValueForTotals)
 }
 
-function groupUnrealizedTotal(items: Position[]): number {
-  return items.reduce((s, p) => s + (p.isOpen ? p.unrealizedGainLoss || 0 : 0), 0)
+function groupUnrealizedTotal(items: Position[]): number | null {
+  return sumInDisplay(items.filter((p) => p.isOpen), unrealizedForTotals)
 }
 
 interface ColumnDef {
@@ -256,19 +260,26 @@ const emptyMessage = computed(() => {
 // table (not just the visible page) and the numbers stay honest.
 const sorted = computed(() => {
   if (!sortKey.value) return searched.value
-  const valueOf = (p: Position, key: string): string | number => {
+  const valueOf = (p: Position, key: string): string | number | null => {
     switch (key) {
       case "quantity":
         return p.quantity
       case "avgCost":
-        return p.averageCostBasis ?? 0
+        // #307 — the money columns sort on the amount converted to the
+        // display currency, never the raw instrument-currency magnitude:
+        // across currencies the raw numbers are not comparable (a PLN
+        // 8,000 position is not "bigger" than a USD 5,000 one).
+        return averageCostInDisplay(p)
       case "price":
-        return p.currentPrice ?? 0
+        return currentPriceInDisplay(p)
       case "marketValue":
-        return p.marketValue ?? 0
+        return marketValueForTotals(p)
       case "unrealized":
-        return p.unrealizedGainLoss ?? 0
+        return unrealizedForTotals(p)
       case "realized":
+        // Realized P/L has no `converted*` counterpart (it stays native to
+        // each instrument's currency by design), so it sorts on the native
+        // magnitude — the same limitation its per-currency cells carry.
         return p.realizedGainLoss ?? 0
       case "weight":
         return p.percentOfPortfolio ?? 0
@@ -282,6 +293,10 @@ const sorted = computed(() => {
   return [...searched.value].sort((a, b) => {
     const av = valueOf(a, sortKey.value!)
     const bv = valueOf(b, sortKey.value!)
+    // #307 — an amount whose conversion is unknown is not zero, it is
+    // UNKNOWN: it sorts last in both directions (the API's own ordering of
+    // the consolidated list puts null P/L rows last the same way).
+    if (av == null || bv == null) return av == null && bv == null ? 0 : av == null ? 1 : -1
     if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir
     return String(av).localeCompare(String(bv)) * dir
   })
@@ -360,8 +375,24 @@ function sortIndicator(key: string): string {
 
 // Measured over the search-filtered open set, so history can never inflate
 // current holdings totals even while the closed rows are visible.
-const totalValue = computed(() => openSearched.value.reduce((s, p) => s + (p.marketValue || 0), 0))
-const totalUnrealized = computed(() => openSearched.value.reduce((s, p) => s + (p.unrealizedGainLoss || 0), 0))
+// #308 — each row contributes its amount CONVERTED to the display currency;
+// the old total added raw instrument-currency magnitudes (USD + PLN + EUR)
+// and labelled the sum with one currency. A row whose conversion is unknown
+// makes the whole total unknown ("—") rather than a sum that silently drops
+// or mislabels it — the §66.3 rule the row cells and the accounts table
+// already follow ("— while the rate resolves, never 0").
+function sumInDisplay(items: Position[], value: (p: Position) => number | null): number | null {
+  let sum = 0
+  for (const p of items) {
+    const v = value(p)
+    if (v == null) return null
+    sum += v
+  }
+  return sum
+}
+
+const totalValue = computed(() => sumInDisplay(openSearched.value, marketValueForTotals))
+const totalUnrealized = computed(() => sumInDisplay(openSearched.value, unrealizedForTotals))
 
 /** Totals stay in each instrument's currency instead of adding unlike currencies. */
 function realizedTotalsByCurrency(items: Position[]): Array<{ currency: string; amount: number }> {
@@ -387,35 +418,82 @@ function formatRealizedTotal(total: { currency: string; amount: number }): strin
 }
 
 // §48.6e B2 — the backend's `converted*` position fields are denominated in
-// the portfolio BASE currency (wallets D21b), not the user's display
+// the OWNING portfolio's BASE currency (wallets D21b), not the user's display
 // currency. Each position declares that denomination in `displayCurrency`
-// (it can differ from the portfolio's `currency`, e.g. API-created
-// portfolios default to a USD base). Convert once per
-// (base → displayCurrency) via getLatestRate (the §36/§41 client-side
-// pattern). Until the rate resolves the converted sub-lines render without
-// a value — a mislabelled amount is never shown.
-const portfolioCcy = computed(() => {
-  const source = isGlobal.value ? (props.positions ?? []) : store.positions
-  const pos = source.find((p) => p.isOpen)
-  return (pos?.displayCurrency ?? "").toUpperCase() || null
-})
-// §67.2 — third copy of the same conversion removed; the source is still this
-// portfolio's own `displayCurrency`, so the totals rows keep their existing
-// fallback (native currency when the rate is unknown, never a foreign symbol).
-const { rate: toDisplayRate, convert: toDisplay, displayCurrencyOr } = useDisplayConversion(
-  () => portfolioCcy.value,
+// (it can differ from the portfolio's `currency`, e.g. API-created portfolios
+// default to a USD base). #307/#308 — the consolidated table mixes portfolios
+// with DIFFERENT bases, so the old single first-row base converted every
+// row's sub-lines at the wrong rate, while totals and sorts compared raw
+// multi-currency magnitudes. Resolve one rate per distinct base instead
+// (§36/§41 client-side pattern via getLatestRate). Until a rate resolves the
+// converted amounts render without a value — a mislabelled amount is never
+// shown.
+const positionBases = computed(() =>
+  (isGlobal.value ? (props.positions ?? []) : store.positions).map((p) => p.displayCurrency),
 )
-// the display currency once a rate is known, else the portfolio's own
-const totalsCcy = computed(() => displayCurrencyOr())
+const { convert: toDisplayIn } = useMultiDisplayConversion(() => positionBases.value)
 
-// The totals rows are intentionally NOT null-returning: when the rate is
-// unknown they fall back to the portfolio-currency sum and `totalsCcy` labels it
-// as the portfolio currency. That is why they use `rate` directly rather than
-// `convert()` — a behaviour the dedup must preserve.
-const totalValueDisplay = computed(() => (toDisplayRate.value == null ? totalValue.value : totalValue.value * toDisplayRate.value))
-const totalUnrealizedDisplay = computed(() => (toDisplayRate.value == null ? totalUnrealized.value : totalUnrealized.value * toDisplayRate.value))
+/**
+ * A position's amount in its OWNING portfolio's base currency: the
+ * `converted*` field when the backend resolved it, otherwise the native
+ * amount ONLY when the instrument and the base are the same currency (the
+ * identity the backend echoes, and the shape fixture/mock rows carry). A
+ * differing currency without a conversion is UNKNOWN — never its raw
+ * magnitude (§66.3: a number is never multiplied by a guess).
+ */
+function baseAmount(p: Position, converted: number | null | undefined, native: number | null | undefined): number | null {
+  if (converted != null) return converted
+  const instr = (p.instrumentCurrency ?? "").toUpperCase()
+  const base = (p.displayCurrency ?? "").toUpperCase()
+  return instr && instr === base ? native ?? null : null
+}
 
-function gainClass(value: number | undefined): string {
+/** The position's amount in the USER's display currency, or null while no
+ *  rate is known. These are the values the sort, the totals rows and the
+ *  group subtotals compare and sum — never the raw magnitudes.
+ *
+ *  The `converted*` fields ride on the wire (wallets `positionWire`,
+ *  §48.6e B2) but are not yet on the contract's `Position` schema, so they
+ *  are read through `posConverted` — the same untyped access the row cells
+ *  used before #307/#308. */
+function posConverted(p: Position, field: string): number | null | undefined {
+  return (p as Record<string, unknown>)[field] as number | null | undefined
+}
+
+function marketValueInDisplay(p: Position): number | null {
+  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedMarketValue"), p.marketValue))
+}
+function unrealizedInDisplay(p: Position): number | null {
+  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedUnrealizedGainLoss"), p.unrealizedGainLoss))
+}
+function averageCostInDisplay(p: Position): number | null {
+  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedAverageCostBasis"), p.averageCostBasis))
+}
+function currentPriceInDisplay(p: Position): number | null {
+  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedCurrentPrice"), p.currentPrice))
+}
+function totalCostInDisplay(p: Position): number | null {
+  return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedTotalCostBasis"), p.totalCostBasis))
+}
+
+// #308 — the sort/totals variants add the UNPRICED rule: a row with neither a
+// native amount nor a conversion has no value to convert and contributes 0 —
+// the `marketValue || 0` semantics the raw-sum total and the e2e fixtures
+// (closed-holdings `openTotal`) have always used, and its row cell renders
+// "—". A row that HAS a native amount but no base amount stays UNKNOWN
+// (null): last in sorts, blanks the total — never its raw magnitude.
+function marketValueForTotals(p: Position): number | null {
+  return posConverted(p, "convertedMarketValue") == null && p.marketValue == null
+    ? 0
+    : marketValueInDisplay(p)
+}
+function unrealizedForTotals(p: Position): number | null {
+  return posConverted(p, "convertedUnrealizedGainLoss") == null && p.unrealizedGainLoss == null
+    ? 0
+    : unrealizedInDisplay(p)
+}
+
+function gainClass(value: number | null | undefined): string {
   return (value ?? 0) >= 0
     ? "text-emerald"
     : "text-danger"
@@ -717,7 +795,7 @@ function onPickerSaved() {
                 <DualCurrencyCell
                   :primary="pos.averageCostBasis"
                   :primary-currency="pos.instrumentCurrency"
-                  :converted="toDisplay((pos as any).convertedAverageCostBasis)"
+                  :converted="averageCostInDisplay(pos)"
                   :display-currency="displayCurrency"
                 />
               </td>
@@ -725,7 +803,7 @@ function onPickerSaved() {
                 <DualCurrencyCell
                   :primary="pos.currentPrice"
                   :primary-currency="pos.instrumentCurrency"
-                  :converted="toDisplay((pos as any).convertedCurrentPrice)"
+                  :converted="currentPriceInDisplay(pos)"
                   :display-currency="displayCurrency"
                   market-price
                 />
@@ -734,14 +812,14 @@ function onPickerSaved() {
                 <DualCurrencyCell
                   :primary="pos.marketValue"
                   :primary-currency="pos.instrumentCurrency"
-                  :converted="toDisplay((pos as any).convertedMarketValue)"
+                  :converted="marketValueInDisplay(pos)"
                   :display-currency="displayCurrency"
                 />
                 <p class="text-xs text-muted dark:text-muted">
                   {{ t("tables.holdings.cost") }} <DualCurrencyCell
                     :primary="pos.totalCostBasis"
                     :primary-currency="pos.instrumentCurrency"
-                    :converted="toDisplay((pos as any).convertedTotalCostBasis)"
+                    :converted="totalCostInDisplay(pos)"
                     :display-currency="displayCurrency"
                   />
                 </p>
@@ -750,7 +828,7 @@ function onPickerSaved() {
                 <DualCurrencyPnlCell
                   :primary="pos.unrealizedGainLoss"
                   :primary-currency="pos.instrumentCurrency"
-                  :converted="toDisplay((pos as any).convertedUnrealizedGainLoss)"
+                  :converted="unrealizedInDisplay(pos)"
                   :display-currency="displayCurrency"
                   :percent="pos.percentageChange"
                 />
@@ -801,8 +879,8 @@ function onPickerSaved() {
               <td v-if="visibleColumns.includes('quantity')" class="px-3 py-3"></td>
               <td v-if="visibleColumns.includes('avgCost')" class="px-3 py-3"></td>
               <td v-if="visibleColumns.includes('price')" class="px-3 py-3"></td>
-              <td v-if="visibleColumns.includes('marketValue')" class="px-3 py-3 text-right tabular-nums">{{ formatAmount(groupTotal(g.items) * (toDisplayRate ?? 1), totalsCcy) }}</td>
-              <td v-if="visibleColumns.includes('unrealized')" class="px-3 py-3 text-right tabular-nums">{{ formatSignedAmount(groupUnrealizedTotal(g.items) * (toDisplayRate ?? 1), totalsCcy) }}</td>
+              <td v-if="visibleColumns.includes('marketValue')" class="px-3 py-3 text-right tabular-nums">{{ formatAmount(groupTotal(g.items), displayCurrency) }}</td>
+              <td v-if="visibleColumns.includes('unrealized')" class="px-3 py-3 text-right tabular-nums">{{ formatSignedAmount(groupUnrealizedTotal(g.items), displayCurrency) }}</td>
               <td v-if="visibleColumns.includes('realized')" class="px-3 py-3 text-right tabular-nums" data-testid="holdings-group-realized">
                 <span
                   v-for="total in realizedTotalsByCurrency(g.items)"
@@ -821,8 +899,8 @@ function onPickerSaved() {
               <td v-if="visibleColumns.includes('quantity')" class="px-3 py-3"></td>
               <td v-if="visibleColumns.includes('avgCost')" class="px-3 py-3"></td>
               <td v-if="visibleColumns.includes('price')" class="px-3 py-3"></td>
-              <td v-if="visibleColumns.includes('marketValue')" class="px-3 py-3 text-right tabular-nums">{{ formatAmount(totalValueDisplay, totalsCcy) }}</td>
-              <td v-if="visibleColumns.includes('unrealized')" class="px-3 py-3 text-right tabular-nums" :class="gainClass(totalUnrealized)">{{ formatSignedAmount(totalUnrealizedDisplay, totalsCcy) }}</td>
+              <td v-if="visibleColumns.includes('marketValue')" data-testid="holdings-total-market-value" class="px-3 py-3 text-right tabular-nums">{{ formatAmount(totalValue, displayCurrency) }}</td>
+              <td v-if="visibleColumns.includes('unrealized')" data-testid="holdings-total-unrealized" class="px-3 py-3 text-right tabular-nums" :class="gainClass(totalUnrealized)">{{ formatSignedAmount(totalUnrealized, displayCurrency) }}</td>
               <td v-if="visibleColumns.includes('realized')" class="px-3 py-3 text-right tabular-nums" data-testid="holdings-total-realized">
                 <span
                   v-for="total in realizedTotalsByCurrency(sorted)"
