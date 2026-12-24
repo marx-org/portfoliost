@@ -112,6 +112,15 @@ export function formatQuantity(value: number | null | undefined): string {
   return formatNumber(value, 8)
 }
 
+/** Signed share/contract quantity (#310): explicit `+` for a positive change,
+ * the locale minus for a negative one, same fraction-digit trimming as
+ * `formatQuantity`. Quantities are never money-masked (#272). */
+export function formatSignedQuantity(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—"
+  const sign = value > 0 ? "+" : ""
+  return `${sign}${formatQuantity(value)}`
+}
+
 export function formatPercent(value: number | null | undefined, digits = 2, withSign = false): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—"
   const sign = withSign && value > 0 ? "+" : ""

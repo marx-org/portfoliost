@@ -193,7 +193,7 @@ describe("Risk-parity weights panel (#324)", () => {
     const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
     expect(rows.length).toBe(2)
     // Columns: shares, money, σ, current, contribution, target, target shares,
-    // target amount, change.
+    // target amount, change, share change.
     expect(rows[0].findAll("td")[3].text()).toBe("75.0%")
     expect(rows[0].findAll("td")[5].text()).toBe("33.3%")
     expect(rows[1].findAll("td")[5].text()).toBe("66.7%")
@@ -268,6 +268,8 @@ describe("Risk-parity weights panel (#324)", () => {
     expect(rows[0].findAll("td")[6].text()).toBe("13.33333333") // 4000 / 300
     expect(rows[1].findAll("td")[7].text()).toBe("$8,000.00")
     expect(rows[1].findAll("td")[8].text()).toBe("+$7,000.00")
+    // The share change follows the same target: 13.33333333 − 10 (#310).
+    expect(rows[0].findAll("td")[9].text()).toBe("+3.33333333")
   })
 
   it("shows fractional share counts as they are", async () => {
@@ -325,7 +327,7 @@ describe("Risk-parity weights panel (#324)", () => {
     expect(w.text()).toContain("Portfolio volatility:")
   })
 
-  it("tints the change cell by direction and scales the weight bars to the largest weight", async () => {
+  it("tints the share-change cell by direction, keeps Change plain, and scales the weight bars to the largest weight", async () => {
     mockedPortfolios.getPortfolioPositions.mockResolvedValue([
       position("NOISY", { marketValue: 3000, quantity: 30, currentPrice: 100 }),
       position("CALM", { marketValue: 1000, quantity: 10, currentPrice: 100 }),
@@ -340,8 +342,15 @@ describe("Risk-parity weights panel (#324)", () => {
 
     const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
     // NOISY drops from 3000 to 666.67, CALM rises from 1000 to 1333.33.
-    expect(rows[0].findAll("td")[8].attributes("style")).toContain("239, 68, 68")
-    expect(rows[1].findAll("td")[8].attributes("style")).toContain("34, 197, 94")
+    // The money Change column is plain (#310): the colour lives on the
+    // change-in-shares column instead.
+    expect(rows[0].findAll("td")[8].attributes("style") ?? "").toBe("")
+    expect(rows[1].findAll("td")[8].attributes("style") ?? "").toBe("")
+    // NOISY: 6.66666667 − 30 = −23.33 shares (sell, red); CALM: +3.33 (buy, green).
+    expect(rows[0].findAll("td")[9].text()).toMatch(/23\.33333333$/)
+    expect(rows[0].findAll("td")[9].attributes("style")).toContain("239, 68, 68")
+    expect(rows[1].findAll("td")[9].text()).toBe("+3.33333333")
+    expect(rows[1].findAll("td")[9].attributes("style")).toContain("34, 197, 94")
 
     // Largest weight is 75% (current NOISY), so its bar is full width and the
     // target bars are scaled against it: 1/3 → 44.4%, 2/3 → 88.9%.
@@ -352,14 +361,32 @@ describe("Risk-parity weights panel (#324)", () => {
     expect(widthOf(rows[1].find('[data-testid="weights-bar-target"]'))).toBeCloseTo(88.89, 2)
   })
 
-  it("leaves a rounding-sized change untinted", async () => {
+  it("leaves a zero share change untinted", async () => {
+    mockedPortfolios.getPortfolioPositions.mockResolvedValue([
+      position("AAPL", { marketValue: 1000, quantity: 10, currentPrice: 100 }),
+      position("MSFT", { marketValue: 1000, quantity: 10, currentPrice: 100 }),
+    ])
+    mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
+
+    const w = await mountTab()
+    const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
+    // Equal weights and equal money: both changes are exactly 0, the share
+    // change renders "0" and neither delta column is tinted.
+    expect(rows[0].findAll("td")[8].attributes("style") ?? "").toBe("")
+    expect(rows[0].findAll("td")[9].text()).toBe("0")
+    expect(rows[0].findAll("td")[9].attributes("style") ?? "").toBe("")
+  })
+
+  it("shows — for the share change when an instrument has no quoted price", async () => {
+    // Default position: no currentPrice → price 0 → the target share count is
+    // 0 by design, so the change in shares is unknown, not "sell everything".
     mockedPortfolios.getPortfolioPositions.mockResolvedValue([position("AAPL"), position("MSFT")])
     mockedInstruments.getPriceBars.mockImplementation(async (symbol) => ({ ...bars(PATTERN), symbol }) as never)
 
     const w = await mountTab()
     const rows = w.get('[data-testid="portfolio-weights"]').findAll("tbody tr")
-    // Equal weights and equal money: the change is exactly 0.
-    expect(rows[0].findAll("td")[8].attributes("style") ?? "").toBe("")
+    expect(rows[0].findAll("td")[9].text()).toBe("—")
+    expect(rows[0].findAll("td")[9].attributes("style") ?? "").toBe("")
   })
 
   it("shades risk contribution only when the covariance is complete", async () => {
@@ -394,6 +421,7 @@ describe("Risk-parity weights panel (#324)", () => {
       "Waga docelowa",
       "Docelowa liczba akcji",
       "Kwota docelowa",
+      "Zmiana liczby akcji",
       "przy wagach parytetu ryzyka",
     ]
     for (const label of expected) expect(text).toContain(label)

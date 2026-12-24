@@ -534,6 +534,7 @@
     "weightsColTargetShares": "Docelowa liczba akcji",
     "weightsColTargetAmount": "Kwota docelowa",
     "weightsColDelta": "Zmiana",
+    "weightsColSharesChange": "Zmiana liczby akcji",
     "weightsIncompleteNote": "Korelacja dla części par jest niepełna (mniej niż 30 wspólnych dni), dlatego wagi docelowe opierają się wyłącznie na odwrotności zmienności (1/σ).",
     "weightsUnconvertibleNote": "{symbols} nie są w wagach: nie udało się przeliczyć ich wartości na {currency}.",
     "weightsFooter": "Zmienność portfela: {current} przy aktualnych wagach, {target} przy wagach parytetu ryzyka.",
