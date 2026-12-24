@@ -264,6 +264,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("holdings origin: back returns to the portfolio's holdings tab", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const holdingsPath = new URL(page.url()).pathname
@@ -292,6 +293,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("per-portfolio transactions origin: back returns to that portfolio's tab", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const pid = new URL(page.url()).pathname.split("/")[3]
@@ -309,6 +311,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("the origin survives a research tab switch", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const holdingsPath = new URL(page.url()).pathname
@@ -338,6 +341,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("§85 Top Performers badge: back returns to the performance tab", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const pid = new URL(page.url()).pathname.split("/")[3]
@@ -356,6 +360,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("§85 news card badge: back returns to the news tab", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const pid = new URL(page.url()).pathname.split("/")[3]
@@ -376,6 +381,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
     // research is open (a router-link would leave it mounted underneath), and
     // `from` is the page behind the modal, not the modal's own route.
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const holdingsPath = new URL(page.url()).pathname
@@ -394,6 +400,7 @@ test.describe("research \"Go back\" returns to the origin page (60.3)", () => {
 
   test("§85 chart modal badge: back returns to the holdings tab", async ({ page }) => {
     await login(page)
+    await page.goto("/en/investments")
     await page.getByRole("link", { name: /Top10/ }).click()
     await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
     const holdingsPath = new URL(page.url()).pathname
@@ -463,9 +470,11 @@ test("§86: a Catalyst corporate bond renders its own key facts", async ({ page 
   await expect(card.getByText("Secured")).toBeVisible()
   await expect(card.getByText("Coupon type")).toBeVisible()
   await expect(card.getByText("Current rate")).toBeVisible()
-  // Provider strings verbatim, and the rate carries its unit exactly once.
+  // Provider strings verbatim, and the rate carries its unit exactly once. The
+  // rate itself floats with WIBOR, so the value is asserted by shape, not pinned.
   await expect(card.getByText("NIE", { exact: true })).toBeVisible()
-  await expect(card.getByText("7.83%")).toBeVisible()
+  const rate = card.getByText("Current rate").locator("xpath=following-sibling::*[1]")
+  await expect(rate).toHaveText(/^\d+\.\d{2}%$/)
   await expect(card.getByText("CEO", { exact: true })).toHaveCount(0)
   await expect(card.getByText("Employees", { exact: true })).toHaveCount(0)
 })

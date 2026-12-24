@@ -44,9 +44,35 @@ function seededSnapshots(totalInvested, now = new Date()) {
       snapshotDate: iso,
       value: (invested * growth).toFixed(8),
       invested: invested.toFixed(8),
+      // No flows in the seeded window, so the time-weighted index is the value
+      // growth itself, based at 100. The yearly returns table reads this column;
+      // without it the Performance tab reports "No yearly data" until a recompute
+      // happens to run.
+      cumulativeTwr: (100 * growth).toFixed(8),
     })
   }
   return rows
+}
+
+/**
+ * Deterministic quote-derived fixture fields. Portfolio-open reads are pure
+ * (§76.1), so the seed must supply current prices itself. A 10% gain makes P/L
+ * positive, and the timestamp is 25h old so Accounts balance still exercises
+ * its stale-banner path instead of relying on unpriced positions.
+ */
+export function seededPositionQuote(pos, now = new Date()) {
+  const currentPrice = pos.averageCostBasis * 1.1
+  const marketValue = pos.quantity * currentPrice
+  const basis = pos.quantity * pos.averageCostBasis
+  return {
+    currentPrice,
+    marketValue,
+    unrealizedGainLoss: marketValue - basis,
+    dayChange: 0,
+    dayChangePercent: 0,
+    priceSource: "quote",
+    priceAsOf: new Date(now.getTime() - 25 * 60 * 60 * 1000).toISOString(),
+  }
 }
 
 export async function seedPortfolios(sql) {
@@ -101,17 +127,22 @@ export async function seedPortfolios(sql) {
     // membership, so positions no longer carry portfolio_id; the loop writes the
     // membership row alongside each position.
     for (const pos of SEED_POSITIONS) {
+      const quote = seededPositionQuote(pos)
       await tx`
         INSERT INTO portfolios.positions
           (id, user_id, symbol, company_name, asset_type,
            quantity, average_cost_basis, instrument_currency, purchase_currency,
-           sector, industry, country, is_open, opened_at, created_at, updated_at)
+           sector, industry, country, is_open, opened_at, created_at, updated_at,
+           current_price, market_value, unrealized_gain_loss,
+           day_change, day_change_percent, price_source, price_as_of)
         VALUES
           (${pos.id}, ${SEED_USER_ID}, ${pos.symbol},
            ${pos.companyName}, ${"STOCK"},
            ${pos.quantity.toFixed(8)}, ${pos.averageCostBasis.toFixed(8)},
            ${pos.instrumentCurrency ?? "USD"}, ${pos.instrumentCurrency ?? "USD"}, ${pos.sector}, ${pos.industry}, ${pos.country},
-           true, ${posOpenedAt}, ${createdAt}, ${updatedAt})
+           true, ${posOpenedAt}, ${createdAt}, ${updatedAt},
+           ${quote.currentPrice.toFixed(8)}, ${quote.marketValue.toFixed(8)}, ${quote.unrealizedGainLoss.toFixed(8)},
+           ${quote.dayChange.toFixed(8)}, ${quote.dayChangePercent.toFixed(8)}, ${quote.priceSource}, ${quote.priceAsOf})
       `
       await tx`
         INSERT INTO portfolios.position_portfolios (position_id, portfolio_id)
@@ -159,9 +190,9 @@ export async function seedPortfolios(sql) {
     for (const s of snapshots) {
       await tx`
         INSERT INTO portfolios.value_snapshots
-          (portfolio_id, snapshot_date, value, invested, net_flow)
+          (portfolio_id, snapshot_date, value, invested, net_flow, cumulative_twr)
         VALUES
-          (${SEED_PORTFOLIO_ID}, ${s.snapshotDate}, ${s.value}, ${s.invested}, ${"0"})
+          (${SEED_PORTFOLIO_ID}, ${s.snapshotDate}, ${s.value}, ${s.invested}, ${"0"}, ${s.cumulativeTwr})
       `
     }
     insertedSnapshots = snapshots.length

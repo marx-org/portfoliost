@@ -20,6 +20,7 @@
 
 import { spawn } from "node:child_process"
 import { once } from "node:events"
+import { readdir } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 
 export const MOCK_TAG = "@mock-instruments"
@@ -37,10 +38,31 @@ export function composeGatewayArgs(mock) {
   ]
 }
 
-export async function runE2eAll({ run, waitForGateway, log }) {
+export async function runE2eAll({ run, waitForGateway, log, specFiles, reset }) {
   await waitForGateway()
   log("phase 1/2: real gateway — all specs except @mock-instruments")
-  const realCode = await run("npx", playwrightArgs(false))
+  let realCode = 0
+  if (specFiles && reset) {
+    try {
+      // Each spec file gets a clean seed. Leftover portfolios from one file must
+      // not push Top10 off the next file's list or slow every later request.
+      for (const file of specFiles) {
+        log(`reset before ${file}`)
+        const resetCode = await reset()
+        if (resetCode !== 0) {
+          realCode = resetCode || 1
+          break
+        }
+        const code = await run("npx", [...playwrightArgs(false), file])
+        if (code !== 0) realCode = code
+      }
+    } catch (err) {
+      log(`real phase aborted: ${err instanceof Error ? err.message : err}`)
+      realCode = 1
+    }
+  } else {
+    realCode = await run("npx", playwrightArgs(false))
+  }
 
   let mockCode = 1
   try {
@@ -87,5 +109,10 @@ async function waitForGateway() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = await runE2eAll({ run, waitForGateway, log })
+  const files = await readdir("tests/e2e")
+  const specFiles = files
+    .filter((file) => file.endsWith(".spec.ts") && file !== "research-dividend-mock.spec.ts")
+    .map((file) => `tests/e2e/${file}`)
+  const reset = async () => run("bash", ["scripts/reset-mock-state.sh"])
+  process.exitCode = await runE2eAll({ run, waitForGateway, log, specFiles, reset })
 }

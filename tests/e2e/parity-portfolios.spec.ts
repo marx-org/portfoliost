@@ -98,6 +98,7 @@ test("create, rename and delete a portfolio from the card manage menu", async ({
 
 test("holdings: no AI premium banner, customize columns, sort and export", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).first().click()
   await expect(page).toHaveURL(/holdings/)
 

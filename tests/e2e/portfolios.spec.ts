@@ -31,6 +31,7 @@ test("investments tabs switch between portfolios, transactions, and watchlists",
 
 test("portfolio detail shows tabbed sections and positions", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
 
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
@@ -79,6 +80,7 @@ test("portfolio entry fetches holdings once and defers analytics until Performan
     requests.push({ method: request.method(), pathname: url.pathname, search: url.searchParams })
   })
 
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
   await expect(page.getByRole("heading", { name: "Top10" })).toBeVisible()
@@ -101,6 +103,7 @@ test("portfolio entry fetches holdings once and defers analytics until Performan
 
 test("portfolio news cards show the shared identity block, enriched from the open position (§61.7)", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/[^/]+\/holdings/)
   const pid = new URL(page.url()).pathname.split("/")[3]
@@ -216,6 +219,7 @@ test("creating a new portfolio adds it to the list", async ({ page }) => {
 
 test("position actions menu: buy updates quantity, research navigates, remove is blocked for a position with transactions", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -256,6 +260,7 @@ test("position actions menu: buy updates quantity, research navigates, remove is
 
 test("edit position opens a transaction list editor with rows and add row", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -287,6 +292,7 @@ test("edit position opens a transaction list editor with rows and add row", asyn
 
 test("add position from the header opens a chooser with instrument/option/cfd and adds a stock row", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -329,6 +335,7 @@ test("add position from the header opens a chooser with instrument/option/cfd an
 
 test("buy position stock step has purchase date, cash portfolio, fee % toggle and total", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -366,6 +373,7 @@ test("buy position stock step has purchase date, cash portfolio, fee % toggle an
 
 test("display currency switcher updates portfolio values and persists", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -385,6 +393,7 @@ test("display currency switcher updates portfolio values and persists", async ({
 
 test("holdings table groups by type, sector, and country", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
 
@@ -512,6 +521,7 @@ test("transactions page groups by kind of investment, sector, and country", asyn
 
 test("portfolio transactions tab groups by sector with subtotals", async ({ page, request }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await expect(page).toHaveURL(/\/en\/portfolios\/.*\/holdings/)
   await page.getByRole("navigation", { name: "Portfolio tabs" }).getByRole("link", { name: "Transactions" }).click()
@@ -569,6 +579,7 @@ test("deleting a transaction asks for confirmation and removes it on confirm", a
 
 test("portfolio calendar tab renders the month grid over holdings events", async ({ page }) => {
   await login(page)
+  await page.goto("/en/investments")
   await page.getByRole("link", { name: /Top10/ }).click()
   await page.getByRole("navigation", { name: "Portfolio tabs" }).getByRole("link", { name: "Calendar" }).click()
   await expect(page).toHaveURL(/\/calendar/)

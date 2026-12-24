@@ -128,7 +128,7 @@ test("the accounts balance tab is the landing page, and its rows add up", async 
 /**
  * #277/#281 — the freshness banner. Two directions, both environment-agnostic:
  * against the SEEDED stack the banner is visible (the compose seed leaves the
- * Top10 row with 11 unpriced positions, and the mock-only seed carries a
+ * Top10 row with 11 priced but 25h-stale positions, and the mock-only seed carries a
  * deliberate fresh/aged/unpriced/empty mix — both have at least one stale row
  * by the rule), and against a rewritten payload the banner and the per-row
  * marks follow it exactly. The mock handler computes its mix per request
