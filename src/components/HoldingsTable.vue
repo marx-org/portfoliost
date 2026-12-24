@@ -177,11 +177,11 @@ const colspan = computed(() => visibleColumns.value.length + 1 + (isGlobal.value
 // whose conversion is unknown makes the whole subtotal unknown ("—") rather
 // than a sum of mixed-currency magnitudes labelled with one currency.
 function groupTotal(items: Position[]): number | null {
-  return sumInDisplay(items.filter((p) => p.isOpen), marketValueInDisplay)
+  return sumInDisplay(items.filter((p) => p.isOpen), marketValueForTotals)
 }
 
 function groupUnrealizedTotal(items: Position[]): number | null {
-  return sumInDisplay(items.filter((p) => p.isOpen), unrealizedInDisplay)
+  return sumInDisplay(items.filter((p) => p.isOpen), unrealizedForTotals)
 }
 
 interface ColumnDef {
@@ -273,9 +273,9 @@ const sorted = computed(() => {
       case "price":
         return currentPriceInDisplay(p)
       case "marketValue":
-        return marketValueInDisplay(p)
+        return marketValueForTotals(p)
       case "unrealized":
-        return unrealizedInDisplay(p)
+        return unrealizedForTotals(p)
       case "realized":
         // Realized P/L has no `converted*` counterpart (it stays native to
         // each instrument's currency by design), so it sorts on the native
@@ -391,8 +391,8 @@ function sumInDisplay(items: Position[], value: (p: Position) => number | null):
   return sum
 }
 
-const totalValue = computed(() => sumInDisplay(openSearched.value, marketValueInDisplay))
-const totalUnrealized = computed(() => sumInDisplay(openSearched.value, unrealizedInDisplay))
+const totalValue = computed(() => sumInDisplay(openSearched.value, marketValueForTotals))
+const totalUnrealized = computed(() => sumInDisplay(openSearched.value, unrealizedForTotals))
 
 /** Totals stay in each instrument's currency instead of adding unlike currencies. */
 function realizedTotalsByCurrency(items: Position[]): Array<{ currency: string; amount: number }> {
@@ -474,6 +474,23 @@ function currentPriceInDisplay(p: Position): number | null {
 }
 function totalCostInDisplay(p: Position): number | null {
   return toDisplayIn(p.displayCurrency, baseAmount(p, posConverted(p, "convertedTotalCostBasis"), p.totalCostBasis))
+}
+
+// #308 — the sort/totals variants add the UNPRICED rule: a row with neither a
+// native amount nor a conversion has no value to convert and contributes 0 —
+// the `marketValue || 0` semantics the raw-sum total and the e2e fixtures
+// (closed-holdings `openTotal`) have always used, and its row cell renders
+// "—". A row that HAS a native amount but no base amount stays UNKNOWN
+// (null): last in sorts, blanks the total — never its raw magnitude.
+function marketValueForTotals(p: Position): number | null {
+  return posConverted(p, "convertedMarketValue") == null && p.marketValue == null
+    ? 0
+    : marketValueInDisplay(p)
+}
+function unrealizedForTotals(p: Position): number | null {
+  return posConverted(p, "convertedUnrealizedGainLoss") == null && p.unrealizedGainLoss == null
+    ? 0
+    : unrealizedInDisplay(p)
 }
 
 function gainClass(value: number | null | undefined): string {

@@ -233,6 +233,30 @@ describe("HoldingsTable — #308 totals sum converted amounts, not raw magnitude
     expect(mvTotal).toBe("—")
   })
 
+  it("an unpriced open position contributes 0 to the total, not a blank", async () => {
+    // closed-holdings e2e regression: a fresh position has no market value
+    // until the quote refresh lands. The total has always counted it as 0
+    // (`marketValue || 0`, and the spec's own `openTotal = Σ marketValue ?? 0`);
+    // the blank rule is for PRESENT-but-unconvertible amounts, not absent ones.
+    const unpriced = position({
+      id: "u",
+      symbol: "UNPRICED",
+      currentPrice: null,
+      marketValue: null,
+      convertedMarketValue: null,
+      unrealizedGainLoss: null,
+      convertedUnrealizedGainLoss: null,
+    })
+    const priced = position({ id: "p", symbol: "PRICED", marketValue: 2500, convertedMarketValue: 2500 })
+
+    const wrapper = mountGlobal([unpriced as never, priced as never], "USD")
+    await flushPromises()
+
+    const mvTotal = wrapper.get('[data-testid="holdings-total-market-value"]').text()
+    expect(mvTotal).toContain("2,500.00")
+    expect(mvTotal).not.toContain("—")
+  })
+
   it("group subtotals convert per row instead of scaling one raw sum", async () => {
     // Same two rows as the sort test, grouped by owning portfolio: the PLN
     // group's subtotal is $5,000 (20,000 PLN × 0.25), the USD group $8,000 —
